@@ -7,6 +7,34 @@ import { validateTouchExternal } from '../src/agents/sequencer.js';
 import { canonicalTouchType } from '../src/lib/ruleService.js';
 import type { CTAType, EventContext, AttendeePersona } from '../src/types/index.js';
 
+type TouchResult = {
+  isValid: boolean;
+  errors: { rule: string; message: string }[];
+  checks: Record<string, unknown>;
+};
+
+function runTouch(payload: Record<string, unknown>): TouchResult {
+  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
+    input: JSON.stringify(payload),
+    encoding: 'utf-8',
+  });
+  expect(result.status).toBe(0);
+  return JSON.parse(result.stdout) as TouchResult;
+}
+
+const rules = (parsed: TouchResult) => parsed.errors.map((e) => e.rule);
+
+const DRIFT_TOUCH = {
+  subject: 'drift review @ {{company}}',
+  body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped.\n\nA card issuer we spoke with moved the drift check to a daily job, and the next review was about the rules instead.\n\nWorth a look before your loss budget locks?\n\n- Maya',
+  channel: 'email',
+  touch_type: 'cold_email_first_touch',
+  cta_type: 'ask_for_interest',
+  eventName: 'Money20/20 Europe 2026',
+  personaPriorities: ['same-day fraud model drift review'],
+  personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
+};
+
 test('EventContext type exists', () => {
   const context: EventContext = {
     name: 'Test Event',
@@ -65,24 +93,22 @@ test('run-claude-matrix self-test covers runner helper failures', () => {
   expect(result.stdout).toContain('self-test passed');
 });
 
-test('validate-touch CLI rejects digits in subject lines', () => {
-  const payload = {
-    subject: 'q4 roi',
-    body: '{{first_name}}, when stale detection rules keep tier-1 closing the same alert, the audit answer gets harder to defend. How are you deciding who owns stale rules at {{company}} this quarter? I attached the worksheet. Worth a coffee at Black Hat if this is on your audit list?',
+test('validate-touch CLI rejects fake reply and clickbait subjects but allows a plain number', () => {
+  const parsed = runTouch({
+    subject: 'Re: drift review',
+    body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped.\n\nA card issuer we spoke with moved the drift check to a daily job, and the next review was about the rules instead.\n\nWorth a look before your loss budget locks?\n\n- Maya',
     channel: 'email',
     touch_type: 'cold_email_first_touch',
-    eventName: 'Black Hat USA 2026',
-    personaPriorities: ['own audit-ready detection rules'],
-    personaPainPoints: ['stale rules keep tier-1 closing the same detection'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
+    cta_type: 'ask_for_interest',
+    eventName: 'Money20/20 Europe 2026',
+    personaPriorities: ['same-day fraud model drift review'],
+    personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
-  expect(parsed.isValid).toBe(false);
-  expect(parsed.errors.map((e: { rule: string }) => e.rule)).toContain('subjectNumbers');
+  expect(rules(parsed)).toContain('subjectFakeReply');
+  const bait = runTouch({ ...DRIFT_TOUCH, subject: '3x faster drift review?' });
+  expect(rules(bait)).toContain('subjectClickbait');
+  const plain = runTouch({ ...DRIFT_TOUCH, subject: 'q4 drift review @ {{company}}' });
+  expect(plain.isValid).toBe(true);
 });
 
 test('sentence counting safely handles long punctuation runs', async () => {
@@ -402,45 +428,34 @@ test('validate-touch CLI rejects invented buyer state', () => {
   );
 });
 
-test('validate-touch CLI rejects LinkedIn connection requests without a clear connection CTA', () => {
-  const payload = {
+test('validate-touch CLI accepts LinkedIn connection requests with no ask', () => {
+  const parsed = runTouch({
     subject: '',
-    body: '{{first_name}}, rule ownership after the original writer moves teams creates the SOC2 evidence gap for your team at {{company}}, and Black Hat seems relevant.',
+    body: '{{first_name}}, rule ownership after the original writer moves teams is where SOC2 evidence gaps start at {{company}}. Both headed to Black Hat this year.',
     channel: 'linkedin',
     touch_type: 'linkedin_connection_request',
+    cta_type: 'none',
     eventName: 'Black Hat USA 2026',
     personaPriorities: ['SOC2 evidence readiness'],
     personaPainPoints: ['detection rule ownership creates SOC2 evidence gaps'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
-  expect(parsed.isValid).toBe(false);
-  expect(parsed.errors.map((e: { rule: string }) => e.rule)).toContain('clearCta');
-  expect(parsed.checks.missingClearCta).toBe(true);
+  expect(parsed.isValid).toBe(true);
+  expect(parsed.checks.hasAsk).toBe(false);
 });
 
-test('validate-touch CLI accepts LinkedIn connection requests with an explicit connection CTA', () => {
-  const payload = {
+test('validate-touch CLI accepts LinkedIn connection requests with a soft connection ask', () => {
+  const parsed = runTouch({
     subject: '',
-    body: '{{first_name}}, rule ownership after the original writer moves teams creates the SOC2 evidence gap for your team at {{company}}, and Black Hat seems relevant. Open to connecting?',
+    body: '{{first_name}}, rule ownership after the original writer moves teams is where SOC2 evidence gaps start at {{company}}. Open to connecting?',
     channel: 'linkedin',
     touch_type: 'linkedin_connection_request',
+    cta_type: 'ask_for_interest',
     eventName: 'Black Hat USA 2026',
     personaPriorities: ['SOC2 evidence readiness'],
     personaPainPoints: ['detection rule ownership creates SOC2 evidence gaps'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
   expect(parsed.isValid).toBe(true);
-  expect(parsed.checks.clearCtaHits.length).toBeGreaterThan(0);
+  expect(parsed.checks.askSentence).toBe('Open to connecting?');
 });
 
 test('validate-touch CLI rejects LinkedIn touches with subjects', () => {
@@ -466,21 +481,16 @@ test('validate-touch CLI rejects LinkedIn touches with subjects', () => {
 });
 
 test('validate-touch CLI accepts legacy email_cold touch type alias', () => {
-  const payload = {
-    subject: 'drift review',
-    body: "{{first_name}}, model-drift reviews get painful when someone runs the query every two weeks and chargebacks have already shipped. How are you catching drift in real time at {{company}} before next year's loss-budget locks? The hard part is knowing whether the Q4 target is a model problem, a rules problem, or a reporting problem. Worth looking into?",
+  const parsed = runTouch({
+    subject: 'drift review @ {{company}}',
+    body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped.\n\nA card issuer we spoke with moved the drift check to a daily job, and the next review was about the rules instead.\n\nWorth a look before your loss budget locks?\n\n- Maya',
     channel: 'email',
     touch_type: 'email_cold',
+    cta_type: 'ask_for_interest',
     eventName: 'Money20/20 Europe 2026',
     personaPriorities: ['same-day fraud model drift review'],
     personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
   expect(parsed.isValid).toBe(true);
   expect(parsed.checks.canonicalTouchType).toBe('cold_email_first_touch');
 });
@@ -507,64 +517,52 @@ test('validate-touch CLI rejects unknown touch types instead of falling back', (
   );
 });
 
-test('validate-touch CLI rejects LinkedIn DMs that end without a lean-back CTA', () => {
-  const payload = {
+test('validate-touch CLI accepts LinkedIn DMs that give something useful with no ask', () => {
+  const parsed = runTouch({
     subject: '',
-    body: "{{first_name}}, model-drift reviews get painful when someone runs the query every two weeks and chargebacks have already shipped. How are you catching drift in real time at {{company}} before next year's loss-budget locks? The hard part is knowing whether the Q4 target is a model problem, a rules problem, or a reporting problem.",
+    body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped at {{company}}.\n\nThe hard part is telling a model problem from a rules problem or a reporting problem.\n\nThe drift review sheet a few fraud teams use is linked below.\n\n- Maya',
     channel: 'linkedin',
     touch_type: 'linkedin_dm_post_connect',
+    cta_type: 'none',
     eventName: 'Money20/20 Europe 2026',
     personaPriorities: ['same-day fraud model drift review'],
     personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
-  expect(parsed.isValid).toBe(false);
-  expect(parsed.errors.map((e: { rule: string }) => e.rule)).toContain('clearCta');
-});
-
-test('validate-touch CLI accepts LinkedIn DMs with a clear lean-back CTA', () => {
-  const payload = {
-    subject: '',
-    body: "{{first_name}}, model-drift reviews get painful when someone runs the query every two weeks and chargebacks have already shipped. How are you catching drift in real time at {{company}} before next year's loss-budget locks? The hard part is knowing whether the Q4 target is a model problem, a rules problem, or a reporting problem. Worth looking into?",
-    channel: 'linkedin',
-    touch_type: 'linkedin_dm_post_connect',
-    eventName: 'Money20/20 Europe 2026',
-    personaPriorities: ['same-day fraud model drift review'],
-    personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
-  });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
   expect(parsed.isValid).toBe(true);
-  expect(parsed.checks.clearCtaHits).toEqual(expect.arrayContaining(['Worth looking into?']));
+  expect(parsed.checks.hasAsk).toBe(false);
+  expect(parsed.errors.map((e: { rule: string }) => e.rule)).not.toContain('clearCta');
 });
 
-test('validate-touch CLI rejects email touches that end on an asset statement without a CTA', () => {
-  const payload = {
-    subject: 'drift review',
-    body: "{{first_name}}, model-drift reviews get painful when someone runs the query every two weeks and chargebacks have already shipped. How are you catching drift in real time at {{company}} before next year's loss-budget locks? The hard part is knowing whether the Q4 target is a model problem, a rules problem, or a reporting problem. I attached the review sheet.",
+test('validate-touch CLI accepts LinkedIn DMs with one soft ask on the last line', () => {
+  const parsed = runTouch({
+    subject: '',
+    body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped at {{company}}.\n\nThe hard part is telling a model problem from a rules problem or a reporting problem.\n\nWorth looking into?',
+    channel: 'linkedin',
+    touch_type: 'linkedin_dm_post_connect',
+    cta_type: 'ask_for_interest',
+    eventName: 'Money20/20 Europe 2026',
+    personaPriorities: ['same-day fraud model drift review'],
+    personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
+  });
+  expect(parsed.isValid).toBe(true);
+  expect(parsed.checks.askSentence).toBe('Worth looking into?');
+  expect(parsed.checks.questionCount).toBe(1);
+});
+
+test('validate-touch CLI accepts a pure-value email that ends on the asset', () => {
+  const parsed = runTouch({
+    subject: 'drift review @ {{company}}',
+    body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped.\n\nThe hard part is telling a model problem from a rules problem or a reporting problem in your review.\n\nThe sheet we use for that split is attached.\n\n- Maya',
     channel: 'email',
     touch_type: 'cold_email_first_touch',
+    cta_type: 'none',
     eventName: 'Money20/20 Europe 2026',
     personaPriorities: ['same-day fraud model drift review'],
     personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
-  expect(parsed.isValid).toBe(false);
-  expect(parsed.errors.map((e: { rule: string }) => e.rule)).toContain('clearCta');
+  expect(parsed.isValid).toBe(true);
+  expect(parsed.checks.hasAsk).toBe(false);
+  expect(parsed.checks.signoff).toBe('- Maya');
 });
 
 test('validate-touch CLI rejects comma-spliced asset CTAs', () => {
@@ -811,26 +809,20 @@ test('validate-touch CLI rejects generic template greetings', () => {
   );
 });
 
-test('validate-touch CLI rejects sender signatures inside touch bodies', () => {
-  const payload = {
-    subject: 'drift review',
-    body: "{{first_name}}, model-drift reviews get painful when someone runs the query every two weeks and chargebacks have already shipped. How are you catching drift in real time at {{company}} before next year's loss-budget locks? The hard part is knowing whether the Q4 target is a model problem, a rules problem, or a reporting problem. Worth looking into?\n\nMaya",
+test('validate-touch CLI rejects closing formulas and title blocks in place of a dash sign-off', () => {
+  const parsed = runTouch({
+    subject: 'drift review @ {{company}}',
+    body: '{{first_name}},\n\nModel-drift reviews get painful when the query runs every two weeks and chargebacks have already shipped.\n\nWorth a look before your loss budget locks?\n\nBest regards,\nMaya Patel\nVP Sales, Acme',
     channel: 'email',
     touch_type: 'cold_email_first_touch',
+    cta_type: 'ask_for_interest',
     eventName: 'Money20/20 Europe 2026',
     personaPriorities: ['same-day fraud model drift review'],
     personaPainPoints: ['manual model-drift detection ships two weeks of chargebacks'],
-  };
-  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
-    input: JSON.stringify(payload),
-    encoding: 'utf-8',
   });
-  expect(result.status).toBe(0);
-  const parsed = JSON.parse(result.stdout);
   expect(parsed.isValid).toBe(false);
-  expect(parsed.errors.map((e: { rule: string }) => e.rule)).toContain(
-    'signatureBlock',
-  );
+  expect(rules(parsed)).toContain('bannedClosing');
+  expect(rules(parsed)).toContain('missingSignoff');
 });
 
 test('validate-touch CLI rejects awkward comma-plus-gerund clauses', () => {
@@ -977,8 +969,8 @@ const goodArtifact = () => ({
           send_date: '2026-05-19',
           channel: 'email',
           touch_type: 'cold_email_first_touch',
-          subject: 'evidence owner',
-          body: '{{first_name}}, when a step-up decision at {{company}} changes the payment state, ownership can blur between payments, risk, and compliance. How are you deciding who owns the evidence trail when authentication changes the payment outcome? The expensive part is the unresolved owner when roadmap tradeoffs start before Q3 planning locks. Worth looking into?',
+          subject: 'evidence owner @ {{company}}',
+          body: '{{first_name}},\n\nWhen a step-up decision at {{company}} changes the payment state, ownership of the evidence trail blurs between payments, risk and compliance.\n\nThat gets expensive once roadmap tradeoffs start before your Q3 planning locks.\n\nWorth looking into?\n\n- Maya',
           cta_type: 'ask_for_interest',
           pain_angle: {
             label: 'step-up evidence owner',
@@ -991,13 +983,11 @@ const goodArtifact = () => ({
           validation_errors: [],
           checks: {
             subjectWordCount: 2,
-            allLowercase: true,
-            bodyWordCount: 53,
-            bodyCharCount: 350,
-            bodySentenceCount: 4,
+            bodyWordCount: 33,
+            bodyCharCount: 220,
+            bodySentenceCount: 3,
             bannedWordsFound: [],
             youVsWeRatio: 99,
-            hasIlluminationQuestion: true,
             hasEmDash: false,
             hasExclamation: false,
             specificityHits: 5,
@@ -1009,9 +999,9 @@ const goodArtifact = () => ({
           send_date: '2026-06-06',
           channel: 'email',
           touch_type: 'post_event_followup',
-          subject: 'roadmap owner',
-          body: '{{first_name}}, once your team is back from the event, the harder work is deciding which payment-auth cleanup belongs in the next roadmap pass. If the evidence owner is still split across auth logs, rail traces, and case notes at {{company}}, your review can wait until audit asks for the story. Does this belong in the roadmap conversation?',
-          cta_type: 'ask_for_interest',
+          subject: 'roadmap owner @ {{company}}',
+          body: '{{first_name}},\n\nOnce your team is back from the event, the harder call is which payment-auth cleanup belongs in the next roadmap pass.\n\nIf the evidence owner is still split across auth logs, rail traces and case notes, the review waits until audit asks for the story.\n\n- Maya',
+          cta_type: 'none',
           pain_angle: {
             label: 'roadmap cleanup owner',
             sourcePain: 'payment-auth cleanup gets misclassified as ops work after events',
@@ -1022,13 +1012,11 @@ const goodArtifact = () => ({
           validation_errors: [],
           checks: {
             subjectWordCount: 2,
-            allLowercase: true,
-            bodyWordCount: 55,
-            bodyCharCount: 348,
-            bodySentenceCount: 3,
+            bodyWordCount: 44,
+            bodyCharCount: 260,
+            bodySentenceCount: 2,
             bannedWordsFound: [],
             youVsWeRatio: 99,
-            hasIlluminationQuestion: false,
             hasEmDash: false,
             hasExclamation: false,
             specificityHits: 5,

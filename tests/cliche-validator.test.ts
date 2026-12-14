@@ -302,10 +302,13 @@ describe('permission-to-send and direct-asset CTA validator', () => {
 
 describe('strict-context validator helpers', () => {
   it('detects missing Apollo merge fields', () => {
-    const missing = findMissingMergeFields(
-      'Daniel, payment teams are reconciling PSD3 and FedNow on separate spreadsheets.',
-    );
-    expect(missing).toEqual(['{{first_name}}', '{{company}}']);
+    const text = 'Daniel, payment teams are reconciling PSD3 and FedNow on separate spreadsheets.';
+    // {{company}} may sit in the subject, so the body default only needs {{first_name}}.
+    expect(findMissingMergeFields(text)).toEqual(['{{first_name}}']);
+    expect(findMissingMergeFields(text, ['{{first_name}}', '{{company}}'])).toEqual([
+      '{{first_name}}',
+      '{{company}}',
+    ]);
   });
 
   it('passes required Apollo merge fields', () => {

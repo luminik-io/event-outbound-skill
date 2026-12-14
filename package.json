@@ -1,6 +1,6 @@
 {
   "name": "event-outbound-skill",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Cross-client skill for generating validated event-driven outbound sequences.",
   "main": "dist/index.js",
   "type": "module",
@@ -10,6 +10,7 @@
     "CHANGELOG.md",
     "LICENSE",
     "README.md",
+    "config/",
     "data/",
     "dist/",
     "examples/",
@@ -39,16 +40,30 @@
   "author": "Luminik (DataRavel Inc.)",
   "license": "MIT",
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@types/jsdom": "^28.0.1",
     "@types/node": "^20.11.5",
     "@typescript-eslint/eslint-plugin": "^6.19.1",
     "@typescript-eslint/parser": "^6.19.1",
     "eslint": "^8.56.0",
+    "openai": "^7.74.0",
     "prettier": "^3.2.4",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
     "typescript": "^5.3.3",
     "vitest": "^4.1.12"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=1.20.0",
+    "openai": ">=7.74.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "openai": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

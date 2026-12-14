@@ -1,19 +1,15 @@
 /**
- * the cold-outbound canon framework evals.
+ * Canonical earned-outreach evals.
  *
  * Two layers:
- *   1. **Validator-only evals** — run all 8 canonical FAIL examples through the
- *      hard validator and assert at least one rule fires. No LLM required.
- *      These also verify the 10 canonical PASS examples don't trip false
- *      positives on the rules they're supposed to demonstrate.
- *   2. **External-judge evals** — for each canonical PASS, ask a pluggable
- *      `TouchJudge` whether the touch satisfies a 4T criterion. Skipped in CI.
- *      Our own eval harness can inject any model adapter outside the public
- *      plugin install path.
+ *   1. Validator-only evals: every canonical FAIL example must trip at least
+ *      one rule, and every canonical PASS example must pass the strict
+ *      validator once its own sources (context) are supplied. No LLM needed.
+ *   2. External-judge evals: a pluggable TouchJudge scores each PASS against
+ *      the gold example. Skipped unless a judge is injected; createTouchJudge()
+ *      in src/llm builds one from config/models.json.
  *
  * Run: `npx vitest run evals/`
- *
- * Reference: data/cold-outbound-craft.md "Encoding plan §3" lists the 7 evals.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -27,14 +23,26 @@ import type { CTAType, EventContext, AttendeePersona } from '../src/types/index.
 // Canonical examples loader
 // ---------------------------------------------------------------------------
 
+type ExampleContext = {
+  eventName?: string;
+  priorities?: string[];
+  painPoints?: string[];
+  proofPoints?: string[];
+  availableAssets?: string[];
+  observedSignals?: string[];
+  senderAttending?: boolean;
+};
+
 type CanonicalTouch = {
   id: string;
   channel: 'email' | 'linkedin';
   touch_type: string;
+  cta_type?: CTAType;
   subject: string;
   body: string;
   source: string;
   annotation?: string;
+  context?: ExampleContext;
   expected_failures?: string[];
 };
 
@@ -51,8 +59,7 @@ const examples: CanonicalExamples = JSON.parse(
 );
 
 // ---------------------------------------------------------------------------
-// Test fixtures (event + persona) — generic enough that all canonical examples
-// fit. Specificity-token check uses these.
+// Fixtures. Pass examples bring their own context; fail examples use these.
 // ---------------------------------------------------------------------------
 
 const FIXTURE_EVENT: EventContext = {
@@ -83,61 +90,93 @@ const FIXTURE_PERSONA: AttendeePersona = {
   exampleTitles: ['VP of Sales'],
 };
 
+function contextFor(ex: CanonicalTouch): { event: EventContext; persona: AttendeePersona } {
+  const c = ex.context ?? {};
+  return {
+    event: { ...FIXTURE_EVENT, name: c.eventName ?? FIXTURE_EVENT.name },
+    persona: {
+      ...FIXTURE_PERSONA,
+      priorities: c.priorities ?? FIXTURE_PERSONA.priorities,
+      painPoints: c.painPoints ?? FIXTURE_PERSONA.painPoints,
+    },
+  };
+}
+
+async function validateStrict(ex: CanonicalTouch) {
+  const c = ex.context ?? {};
+  const { event, persona } = contextFor(ex);
+  return validateTouchExternal(
+    {
+      subject: ex.subject,
+      body: ex.body,
+      cta_type: ex.cta_type ?? ('ask_for_interest' as CTAType),
+      channel: ex.channel,
+      touch_type: ex.touch_type,
+      strictTruth: true,
+      apolloMergeFieldsRequired: true,
+      proofPoints: c.proofPoints,
+      availableAssets: c.availableAssets,
+      observedSignals: c.observedSignals,
+      senderAttending: c.senderAttending,
+    },
+    event,
+    persona,
+  );
+}
+
+const contentLines = (body: string) =>
+  body
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter((line) => line && line !== '{{first_name}},' && !/^-\s?\S+$/.test(line));
+
 // ---------------------------------------------------------------------------
 // Pluggable LLM judge (so tests can mock with golden answers).
 // ---------------------------------------------------------------------------
 
-export type JudgeVerdict = {
+export type EvalJudgeVerdict = {
   pass: boolean;
   score: number; // 0-5
   reasoning: string;
 };
 
-export type TouchJudge = (args: {
+export type EvalTouchJudge = (args: {
   touch: CanonicalTouch;
   criterion: string;
   rubric: string;
-}) => Promise<JudgeVerdict>;
+}) => Promise<EvalJudgeVerdict>;
 
-export function makeExternalJudge(judge?: TouchJudge): TouchJudge {
+export function makeExternalJudge(judge?: EvalTouchJudge): EvalTouchJudge {
   if (!judge) {
     throw new Error(
-      'External LLM judge is not bundled with the public skill. Inject a TouchJudge from your private eval harness.',
+      'No eval judge is bundled with the public skill. Inject one, for example built from createTouchJudge() in src/llm.',
     );
   }
   return judge;
 }
 
 const judgeAvailable = false;
+const gold = examples.pass_examples.find((e) => e.id === 'halden_cold_first_touch')!;
 
 // ---------------------------------------------------------------------------
-// Eval 1: 4T structure (LLM-judge, skipped in CI without key)
+// Eval 1: earned-outreach shape (LLM judge)
 // ---------------------------------------------------------------------------
 
-describe('Eval 1: 4T structure scoring', () => {
-  const coldEmailPasses = examples.pass_examples.filter(
-    (e) => e.touch_type === 'email_cold',
-  );
-
+describe('Eval 1: earned-outreach shape', () => {
   it.skipIf(!judgeAvailable)(
-    'every canonical PASS cold email scores >=3 on each of the 4 Ts',
+    'every PASS email scores >=3 on each part of the gold shape',
     async () => {
       const judge = makeExternalJudge();
-      for (const ex of coldEmailPasses) {
-        for (const T of ['Trigger', 'Think', 'Third-party', 'Talk?']) {
-          const v = await judge({
-            touch: ex,
-            criterion: `Does this email contain a clear "${T}" component per the cold-outbound 4T framework?`,
-            rubric:
-              T === 'Trigger'
-                ? 'A specific observation about the prospect (looks like / noticed / seems like) that ladders to the problem.'
-                : T === 'Think'
-                  ? 'A neutral how/what/why-are-you illumination question — NOT a leading "would you..." or "if I could..." question.'
-                  : T === 'Third-party'
-                    ? 'A peer/customer + contrast number sentence. Not self-praise.'
-                    : 'A lean-back interest-based CTA ending in a question mark. Not a meeting ask.',
-          });
-          expect(v.score, `${ex.id} ${T}: ${v.reasoning}`).toBeGreaterThanOrEqual(3);
+      const rubrics: Record<string, string> = {
+        Situation: 'Opens with their situation in their words or a plain, true trigger, and what it costs them.',
+        Useful: 'Gives something useful that stands on its own: an anonymous peer result, a list, a heads-up, or a real asset.',
+        Ask: 'One soft ask on the last line ("Worth a ...?") or no ask at all. Never a meeting grab or time slot.',
+        Voice: 'Short lines, plain words, signed "- Name". Reads like a helpful member of their own team.',
+      };
+      for (const ex of examples.pass_examples.filter((e) => e.channel === 'email')) {
+        for (const [criterion, rubric] of Object.entries(rubrics)) {
+          const v = await judge({ touch: ex, criterion, rubric });
+          expect(v.score, `${ex.id} ${criterion}: ${v.reasoning}`).toBeGreaterThanOrEqual(3);
         }
       }
     },
@@ -146,12 +185,12 @@ describe('Eval 1: 4T structure scoring', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Eval 2: Trigger-Think coherence (LLM-judge)
+// Eval 2: trigger and problem belong together (LLM judge)
 // ---------------------------------------------------------------------------
 
-describe('Eval 2: Trigger-Think coherence', () => {
+describe('Eval 2: trigger coherence', () => {
   it.skipIf(!judgeAvailable)(
-    'PASS examples have Trigger and Think that ladder together; FAIL examples do not',
+    'irrelevant_trigger fails: the trigger has nothing to do with the problem',
     async () => {
       const judge = makeExternalJudge();
       const irrelevantTrigger = examples.fail_examples.find(
@@ -159,8 +198,8 @@ describe('Eval 2: Trigger-Think coherence', () => {
       )!;
       const v = await judge({
         touch: irrelevantTrigger,
-        criterion: 'Do the Trigger sentence and the Think question elegantly tie together?',
-        rubric: 'PASS only if the trigger context is the same domain as the question. Florida State + cold-email deliverability = FAIL.',
+        criterion: 'Does the opening observation lead naturally to the problem raised?',
+        rubric: 'PASS only if the trigger is about the same work as the problem. Florida State + cold-email deliverability = FAIL.',
       });
       expect(v.pass, `irrelevant_trigger should fail: ${v.reasoning}`).toBe(false);
     },
@@ -169,55 +208,45 @@ describe('Eval 2: Trigger-Think coherence', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Eval 3: Question neutrality (LLM-judge)
+// Eval 3: no leading questions (validator + LLM judge)
 // ---------------------------------------------------------------------------
 
-describe('Eval 3: Question neutrality', () => {
-  it.skipIf(!judgeAvailable)(
-    'leading_question_yesno fails neutrality; canonical Warmbox passes',
-    async () => {
-      const judge = makeExternalJudge();
-      const leading = examples.fail_examples.find(
-        (e) => e.id === 'leading_question_yesno',
-      )!;
-      const warmbox = examples.pass_examples.find(
-        (e) => e.id === 'warmbox_cold_first_touch',
-      )!;
-      const vLead = await judge({
-        touch: leading,
-        criterion: 'Is the Think question genuinely neutral?',
-        rubric: 'A neutral question does not betray the seller\'s preferred answer. "Would you agree X is critical?" is leading. "How are you ensuring X?" is neutral.',
-      });
-      const vWarm = await judge({
-        touch: warmbox,
-        criterion: 'Is the Think question genuinely neutral?',
-        rubric: 'A neutral question does not betray the seller\'s preferred answer.',
-      });
-      expect(vLead.pass).toBe(false);
-      expect(vWarm.pass).toBe(true);
-    },
-    120_000,
-  );
+describe('Eval 3: no leading questions', () => {
+  it('leading_question_yesno trips the validator; no PASS example asks a leading question', async () => {
+    const leading = examples.fail_examples.find((e) => e.id === 'leading_question_yesno')!;
+    const { result } = await validateTouchExternal(
+      {
+        subject: leading.subject,
+        body: leading.body,
+        cta_type: 'ask_for_interest' as CTAType,
+        channel: leading.channel,
+        touch_type: leading.touch_type,
+      },
+      FIXTURE_EVENT,
+      FIXTURE_PERSONA,
+    );
+    expect(result.errors.map((e) => e.rule)).toContain('leadingQuestion');
+    const leadingRegex = /\b(would you (agree|be interested)|if (i|we) could|wouldn'?t you|don'?t you think)\b/i;
+    for (const ex of examples.pass_examples) {
+      expect(leadingRegex.test(ex.body), `${ex.id} should not lead the reader`).toBe(false);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
-// Eval 4: Voice authenticity (LLM-judge)
+// Eval 4: voice against the gold example (LLM judge)
 // ---------------------------------------------------------------------------
 
-describe('Eval 4: Voice authenticity vs canonical', () => {
+describe('Eval 4: voice against the gold example', () => {
   it.skipIf(!judgeAvailable)(
-    'each PASS cold-email scores >=3 for buyer-first voice authenticity',
+    'each PASS scores >=3 for reading like the gold example',
     async () => {
       const judge = makeExternalJudge();
-      const coldEmailPasses = examples.pass_examples.filter(
-        (e) => e.touch_type === 'email_cold',
-      );
-      const titanx = examples.pass_examples.find((e) => e.id === 'titanx_cold_first_touch')!;
-      for (const ex of coldEmailPasses) {
+      for (const ex of examples.pass_examples) {
         const v = await judge({
           touch: ex,
-          criterion: 'Does this email read in the cold-outbound canon\'s voice?',
-          rubric: `Reference: TitanX example by the canon's author: "${titanx.body}". Score 0-5: short sentences, contrast pivots, lean-back CTA, no buzzwords, no self-praise.`,
+          criterion: 'Does this read like the gold example: earned, contextual, non-pushy?',
+          rubric: `Gold example: "${gold.body}". Score 0-5: about them, specific, short lines, something useful, soft ask or none, no buzzwords, no self-praise.`,
         });
         expect(v.score, `${ex.id}: ${v.reasoning}`).toBeGreaterThanOrEqual(3);
       }
@@ -227,58 +256,63 @@ describe('Eval 4: Voice authenticity vs canonical', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Eval 5: Lean-back CTA (validator-friendly)
+// Eval 5: soft ask or none (validator-friendly)
 // ---------------------------------------------------------------------------
 
-describe('Eval 5: Lean-back CTA', () => {
-  it('every cold-email PASS ends in a lean-back question, not a meeting ask', () => {
-    const leanBackPatterns = [
-      /worth (a|the|an) /i,
-      /open to /i,
-      /want (a|to) (try|see|peek)/i,
-      /think this might help/i,
-    ];
-    const meetingAskPatterns = [
-      /\b(15|30) (minute|min)/i,
-      /book (a |time)/i,
-      /schedule a (meeting|call|chat)/i,
-      /calendar/i,
-    ];
+describe('Eval 5: soft ask or none', () => {
+  const meetingAskPatterns = [
+    /\b\d+\s*-?\s*(minute|min)\b/i,
+    /\bbook (a |time)/i,
+    /\bschedule a (meeting|call|chat)/i,
+    /\bcalendar\b/i,
+    /\b(monday|tuesday|wednesday|thursday|friday)\b/i,
+  ];
+
+  it('every PASS has at most one question, on the last content line, and no meeting grab', () => {
     for (const ex of examples.pass_examples) {
-      if (ex.touch_type !== 'email_cold') continue;
-      const hasLeanBack = leanBackPatterns.some((r) => r.test(ex.body));
-      const hasMeetingAsk = meetingAskPatterns.some((r) => r.test(ex.body));
-      expect(hasLeanBack, `${ex.id} should have a lean-back CTA`).toBe(true);
-      expect(hasMeetingAsk, `${ex.id} should NOT have a meeting ask`).toBe(false);
+      const questions = ex.body.match(/[^.!?\n]*\?/g) ?? [];
+      const lines = contentLines(ex.body);
+      expect(questions.length, `${ex.id} asks more than once`).toBeLessThanOrEqual(1);
+      if (questions.length === 1) {
+        expect(lines[lines.length - 1].endsWith('?'), `${ex.id} ask should be last`).toBe(true);
+      }
+      expect(meetingAskPatterns.some((r) => r.test(ex.body)), `${ex.id} grabs a meeting`).toBe(false);
     }
-    // pitchy_cta FAIL example must trip the meeting-ask detection.
-    const pitchy = examples.fail_examples.find((e) => e.id === 'pitchy_cta')!;
-    expect(meetingAskPatterns.some((r) => r.test(pitchy.body))).toBe(true);
+  });
+
+  it('the canon includes pure-value touches with no ask at all', () => {
+    const noAsk = examples.pass_examples.filter((ex) => !ex.body.includes('?'));
+    expect(noAsk.length).toBeGreaterThanOrEqual(2);
+    for (const ex of noAsk) expect(ex.cta_type).toBe('none');
+  });
+
+  it('meeting-grab FAIL examples trip the meeting-ask detection', () => {
+    for (const id of ['pitchy_cta', 'stacked_questions_meeting_grab']) {
+      const ex = examples.fail_examples.find((e) => e.id === id)!;
+      expect(meetingAskPatterns.some((r) => r.test(ex.body)), id).toBe(true);
+    }
   });
 });
 
 // ---------------------------------------------------------------------------
-// Eval 6: One problem per email (LLM-judge)
+// Eval 6: one problem per touch (LLM judge)
 // ---------------------------------------------------------------------------
 
-describe('Eval 6: One-problem-per-email', () => {
+describe('Eval 6: one problem per touch', () => {
   it.skipIf(!judgeAvailable)(
-    'multi_problem_mash FAIL is flagged; canonical PASS is not',
+    'multi_problem_mash FAIL is flagged; the gold example is not',
     async () => {
       const judge = makeExternalJudge();
       const multi = examples.fail_examples.find((e) => e.id === 'multi_problem_mash')!;
-      const captivate = examples.pass_examples.find(
-        (e) => e.id === 'captivateiq_cold_first_touch',
-      )!;
       const vMulti = await judge({
         touch: multi,
-        criterion: 'Does this email focus on exactly ONE problem?',
-        rubric: 'Rule: isolate one problem per email. Mashing 2+ problems = fail.',
+        criterion: 'Does this touch focus on exactly ONE problem?',
+        rubric: 'One problem per touch. Mashing 2+ problems = fail.',
       });
       const vGood = await judge({
-        touch: captivate,
-        criterion: 'Does this email focus on exactly ONE problem?',
-        rubric: 'Rule: isolate one problem per email.',
+        touch: gold,
+        criterion: 'Does this touch focus on exactly ONE problem?',
+        rubric: 'One problem per touch.',
       });
       expect(vMulti.pass).toBe(false);
       expect(vGood.pass).toBe(true);
@@ -288,11 +322,11 @@ describe('Eval 6: One-problem-per-email', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Eval 7: Anti-pattern detection (validator-only — no LLM needed)
+// Eval 7: Anti-pattern detection (validator only, no LLM needed)
 // ---------------------------------------------------------------------------
 
 describe('Eval 7: Anti-pattern detection (validator)', () => {
-  it('all 8 canonical FAIL examples are flagged by at least one validator rule', async () => {
+  it('every canonical FAIL example is flagged by at least one validator rule', async () => {
     const flagged: string[] = [];
     const passed: string[] = [];
     for (const ex of examples.fail_examples) {
@@ -333,40 +367,33 @@ describe('Eval 7: Anti-pattern detection (validator)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Bonus: PASS examples don't false-positive on length / structure
+// Bonus: PASS examples pass the strict validator with their own sources
 // ---------------------------------------------------------------------------
 
-describe('Bonus: canonical PASS examples shouldn\'t trip critical validators', () => {
-  it('every PASS example has the right body word count for its touch_type', async () => {
-    // We don't assert zero validator errors — the canonical examples were
-    // written before the merge-field requirement, so {{first_name}}/{{company}}
-    // checks would fire. We only assert length + structural rules.
-    const lengthRules: Record<string, [number, number]> = {
-      email_cold: [50, 100],
-      linkedin_connection_request: [18, 35],
-      linkedin_dm_post_connect: [50, 120],
-      linkedin_day_of_nudge: [30, 60],
-      post_event_followup: [40, 90],
-    };
-    for (const ex of examples.pass_examples) {
-      const range = lengthRules[ex.touch_type];
-      if (!range) continue;
-      const wc = ex.body.split(/\s+/).filter(Boolean).length;
-      expect(wc, `${ex.id}: ${wc} words, expected ${range[0]}-${range[1]}`).toBeGreaterThanOrEqual(range[0]);
-      expect(wc, `${ex.id}: ${wc} words, expected ${range[0]}-${range[1]}`).toBeLessThanOrEqual(range[1]);
+describe('Canonical PASS examples pass the strict validator', () => {
+  it.each(examples.pass_examples)('$id', async (ex) => {
+    const { result } = await validateStrict(ex);
+    expect(result.errors, `${ex.id}: ${JSON.stringify(result.errors)}`).toEqual([]);
+  });
+
+  it('every email PASS signs off "- Name" and opens "{{first_name}}," on its own line', () => {
+    for (const ex of examples.pass_examples.filter((e) => e.channel === 'email')) {
+      const lines = ex.body.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      expect(lines[0], ex.id).toBe('{{first_name}},');
+      expect(lines[lines.length - 1], ex.id).toMatch(/^- [A-Z][a-z]+$/);
     }
   });
 
-  it('every cold-email PASS (with one labeling-pattern exception) contains an illumination question', () => {
-    const iqRegex = /\b(how|what|why)\s+(are|do|is|can|could|would|should|did)\s+(you|your)\b/i;
-    // Note: solopreneur_tax uses the canon's "presupposition + label" variant, not a how/what/why
-    // question (synthesis doc Pass #5). It's intentionally a different pattern in the canon's
-    // material so we don't enforce the IQ regex on it.
-    const labelingPatternIds = new Set(['solopreneur_tax_cold_first_touch']);
-    for (const ex of examples.pass_examples) {
-      if (ex.touch_type !== 'email_cold') continue;
-      if (labelingPatternIds.has(ex.id)) continue;
-      expect(iqRegex.test(ex.body), `${ex.id} should have an illumination question`).toBe(true);
-    }
+  it('the gold example fails strict truth when its sources are missing', async () => {
+    const { result } = await validateStrict({ ...gold, context: { eventName: gold.context?.eventName } });
+    const rules = result.errors.map((e) => e.rule);
+    expect(rules).toEqual(
+      expect.arrayContaining([
+        'unsourcedAssetPromise',
+        'unsourcedProofClaim',
+        'unsourcedTriggerClaim',
+        'unsourcedEventPresence',
+      ]),
+    );
   });
 });

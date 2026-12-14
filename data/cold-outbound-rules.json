@@ -1,60 +1,151 @@
 {
-  "_source": "data/cold-outbound-craft.md (Encoding plan \u00a72)",
-  "_about": "the cold-outbound canon-specific machine-readable rules. Layered on top of cold-email-benchmarks.json (the cross-source baseline). Channel-specific length tables, canon-only banned phrases, the leading-question regex, and the illumination-question heuristic.",
+  "_source": "data/cold-outbound-craft.md (Encoding plan §2)",
+  "_about": "Machine-readable rules for event outreach. Layered on top of cold-email-benchmarks.json. Channel length and readability tables, subject, greeting, sign-off, ask and peer-proof rules, canon-only banned phrases, and the LLM cliche blocklist. The target style is earned and contextual: a short note from a helpful peer, one soft ask or no ask, signed '- Name'.",
   "channel_length_rules": {
     "cold_email_first_touch": {
-      "min_words": 50,
-      "max_words": 100,
-      "min_sent": 3,
-      "max_sent": 5,
-      "_source": "cold-email-archive:561-563 (\"literally four to five sentences\")"
+      "min_words": 30,
+      "max_words": 110,
+      "max_sent": 7,
+      "_source": "Gold example (trade show marketing plan post, Halden Foods email): about 80 words on four short lines plus opener and sign-off."
     },
     "cold_email_followup_2": {
-      "min_words": 40,
+      "min_words": 20,
       "max_words": 90,
-      "min_sent": 3,
-      "max_sent": 4,
-      "_source": "cold-email-archive:826-840"
+      "max_sent": 6,
+      "_source": "One new useful thing per follow-up; shorter than the first touch."
     },
     "cold_email_followup_3plus": {
-      "min_words": 25,
-      "max_words": 60,
-      "min_sent": 2,
-      "max_sent": 3,
-      "_source": "Pattern interrupts: lumpy mail, video, embedded graphic"
+      "min_words": 15,
+      "max_words": 70,
+      "max_sent": 5,
+      "_source": "Late steps are a heads-up or a short list, not a re-pitch."
     },
     "linkedin_connection_request": {
+      "min_words": 8,
+      "max_words": 40,
       "max_chars": 200,
-      "max_words": 35,
-      "min_words": 18,
-      "min_sent": 1,
-      "max_sent": 2,
-      "_source": "LinkedIn free-tier 200-char ceiling; canonical DM example is 32 words / 200 chars"
+      "max_sent": 3,
+      "_source": "LinkedIn free-tier 200-character note ceiling."
     },
     "linkedin_dm_post_connect": {
-      "min_words": 50,
-      "max_words": 120,
-      "min_sent": 3,
-      "max_sent": 5,
-      "_source": "permission-based cadence; LinkedIn 1300-char ceiling allows more but the canon stays short"
+      "min_words": 20,
+      "max_words": 90,
+      "max_sent": 6,
+      "_source": "Same shape as an email, without the subject or sign-off requirement."
     },
     "linkedin_day_of_nudge": {
-      "min_words": 30,
+      "min_words": 12,
       "max_words": 60,
-      "min_sent": 2,
-      "max_sent": 3,
-      "_source": "lean-back CTA principle (cold-email-archive:614-672)"
+      "max_sent": 4,
+      "_source": "Day-of notes are a heads-up, read on a phone between sessions."
     },
     "post_event_followup": {
-      "min_words": 40,
+      "min_words": 20,
       "max_words": 90,
-      "min_sent": 2,
-      "max_sent": 4,
-      "_source": "Post-event \"It was great meeting at X\" pattern"
+      "max_sent": 6,
+      "_source": "Post-event notes lead with something useful from or about the event."
     }
   },
-  "median_sentence_length_max": 12,
-  "_median_sentence_length_source": "LinkedIn-CSV stats: median sentence = 6 words; 78% of sentences under 10. Soft cap at 12.",
+  "readability_rules": {
+    "max_words_per_line": 32,
+    "max_sentences_per_line": 2,
+    "max_words_per_sentence": 30,
+    "min_lines_when_over_words": {
+      "words": 45,
+      "lines": 3
+    },
+    "_source": "Phone-readable: one short thought per line, never a paragraph block. The gold example tops out at 29 words and two sentences per line."
+  },
+  "subject_rules": {
+    "min_words": 1,
+    "max_words": 6,
+    "max_chars": 48,
+    "fake_reply_prefix_regex": "^\\s*(?:re|fw|fwd)\\s*:",
+    "clickbait_phrases": [
+      "quick question",
+      "urgent",
+      "last chance",
+      "don't miss",
+      "dont miss",
+      "limited time",
+      "act now",
+      "free trial",
+      "you won't believe",
+      "exclusive",
+      "following up",
+      "checking in",
+      "touching base",
+      "one more thing",
+      "final notice",
+      "important",
+      "reminder",
+      "congrats"
+    ],
+    "clickbait_regex": "(?:\\b\\d+x\\b|\\$\\s?\\d|\\d+\\s?%|\\?|!)",
+    "max_title_case_words": 1,
+    "_source": "Short, lowercase-ish, specific to their event or situation (\"changeovers @ {{company}}\", \"fraud sign-off @ {{company}}\"). The first word, acronyms, event-name words and anything after \"@\" may be capitalized; Title Case Every Word reads like a newsletter. No fake \"Re:\" or \"Fwd:\", no questions, no numbers-as-bait."
+  },
+  "greeting_rules": {
+    "opener_regex": "^\\s*\\{\\{first_name\\}\\},",
+    "email_opener_own_line": true,
+    "banned_openers": [
+      "hi",
+      "hey",
+      "hello",
+      "dear",
+      "greetings",
+      "good morning",
+      "good afternoon"
+    ],
+    "_source": "Open with the first name and a comma, on its own line in email. No \"Hi\", no \"Hi there\", no \"Dear\"."
+  },
+  "signoff_rules": {
+    "required_for_channels": [
+      "email"
+    ],
+    "signoff_regex": "^-\\s?(?:\\{\\{sender_first_name\\}\\}|[A-Z][a-z]+(?:-[A-Z][a-z]+)?)$",
+    "banned_closings": [
+      "best regards",
+      "kind regards",
+      "warm regards",
+      "regards,",
+      "best,",
+      "best wishes",
+      "cheers,",
+      "thanks,",
+      "thank you,",
+      "many thanks",
+      "sincerely",
+      "talk soon",
+      "all the best",
+      "yours truly"
+    ],
+    "_source": "Sign \"- Name\" on the last line: the sender first name or {{sender_first_name}}. No title block, no company line, no \"Best regards\"."
+  },
+  "ask_rules": {
+    "max_questions": 1,
+    "ask_must_be_last_line": true,
+    "meeting_grab_regex": "\\b(?:got|have|grab|spare|find)\\s+(?:a\\s+)?(?:quick\\s+)?(?:5|10|15|20|30|45|five|ten|fifteen|twenty|thirty)[\\s-]?min(?:ute)?s?\\b|\\b(?:5|10|15|20|30|45|five|ten|fifteen|twenty|thirty)[\\s-]?min(?:ute)?\\s+(?:call|chat|meeting|demo|slot|intro|sync)\\b|\\b(?:book|schedule|grab|set\\s+up|lock\\s+in)\\s+(?:a\\s+)?(?:quick\\s+)?(?:call|meeting|time|slot|demo)\\b|\\bcalendar\\s+(?:link|invite)\\b|\\b(?:does|would)\\s+(?:monday|tuesday|wednesday|thursday|friday|tomorrow|next\\s+week)\\b[^?]{0,40}\\bwork\\b|\\b(?:are|when\\s+are)\\s+you\\s+free\\b|\\b(?:hop|jump)\\s+on\\s+a\\b|\\bquick\\s+(?:call|chat|demo|sync)\\b|\\blet'?s\\s+(?:meet|chat|set\\s+up|find\\s+time|talk)\\b",
+    "cta_types_allowed": [
+      "make_offer",
+      "ask_for_interest",
+      "none"
+    ],
+    "_source": "One soft ask (\"Worth a coffee there?\", \"Worth a look?\") as the last line before the sign-off, or no ask at all when the note stands on its own (a useful observation, a list, a heads-up). Never a meeting grab, a time slot, or a stack of questions."
+  },
+  "peer_proof_rules": {
+    "named_customer_regex": "\\b(?:[Cc]ustomers?|[Cc]lients?|[Tt]eams?|[Cc]ompanies)\\s+(?:like|such\\s+as|including)\\s+[A-Z][\\w&.-]+|\\b(?:[Oo]ur\\s+)?(?:[Ww]ork|[Ww]orked|[Pp]artner)\\s+with\\s+[A-Z][\\w&.-]+|\\b[A-Z][\\w&.-]+(?:\\s+(?:and|&)\\s+[A-Z][\\w&.-]+)?\\s+(?:is|are)\\s+using\\s+us\\b|^(?:[A-Z][\\w&.-]+(?:\\s+[A-Z][\\w&.-]+)?)\\s+(?:and|&)\\s+[A-Z][\\w&.-]+\\s+(?:cut|dropped|reduced|went|raised|lifted|saved|doubled|halved|moved|caught|stopped|hit|booked|shipped)\\b",
+    "anonymous_example": "A fintech team at Money20/20 last year had the same problem.",
+    "_source": "Peer proof stays anonymous (\"a snack maker in Ohio\", \"a fintech team at Money20/20 last year\") and comes from supplied proofPoints. Never name a customer, and never present an invented specific as a fact."
+  },
+  "observed_signal_regexes": [
+    "\\b(?:said|mentioned|posted|wrote|shared|told)\\b[^.!?\\n]{0,60}\\b(?:on|in|at|during)\\s+(?:your|the|a|last\\s+\\w+'?s?)\\s+(?:webinar|podcast|panel|post|talk|session|keynote|interview|blog|earnings\\s+call|livestream)",
+    "\\b(?:saw|noticed|read|spotted)\\s+(?:your|that\\s+you|you|\\{\\{company\\}\\})\\b",
+    "\\byou(?:'re|\\s+are)\\s+(?:hiring|adding|opening|launching|rolling\\s+out)\\b"
+  ],
+  "_observed_signal_source": "In strict mode, a trigger that claims something the buyer or their team said, posted or is doing (a webinar remark, a post, a hire) needs a supplied observedSignals entry. Never invent the trigger.",
+  "event_presence_regex": "\\b(?:we'll\\s+both\\s+be|we\\s+will\\s+both\\s+be|i'll\\s+be\\s+at|i\\s+will\\s+be\\s+at|we'll\\s+be\\s+at|see\\s+you\\s+at|worth\\s+(?:a\\s+)?coffee|stop\\s+by|swing\\s+by|at\\s+(?:our|the)\\s+booth)\\b",
+  "_event_presence_source": "In strict mode, a meetup line (\"We'll both be at ...\", \"Worth a coffee there?\") needs senderAttending: true.",
   "strict_context_rules": {
     "apollo_merge_fields": {
       "applies_to": [
@@ -67,9 +158,12 @@
         "post_event_followup"
       ],
       "required_fields": [
-        "{{first_name}}",
+        "{{first_name}}"
+      ],
+      "subject_or_body_fields": [
         "{{company}}"
-      ]
+      ],
+      "_note": "{{first_name}} opens the body. {{company}} may sit in the subject (\"changeovers @ {{company}}\") or in the body."
     },
     "asset_promise_terms": [
       "attached",
@@ -152,8 +246,6 @@
     "calendar link",
     "open to a look",
     "open to look",
-    "15 minutes",
-    "30 minutes",
     "quick demo",
     "quick call",
     "quick intro call",
@@ -257,45 +349,18 @@
     "regex": "\\b(if i could|if i told you|wouldn'?t you|don'?t you think|do you want more|would you be interested|would you be open to|would you agree)\\b",
     "flags": "i",
     "fail": true,
-    "_source": "4T:55-62. The moon-and-stars + leading-question family."
-  },
-  "illumination_question_required": {
-    "applies_to": [
-      "cold_email_first_touch",
-      "email_cold",
-      "linkedin_dm_post_connect"
-    ],
-    "regex": "\\b(how|what|why)\\s+(are|do|is|can|could|would|should|did)\\s+(you|your)\\b",
-    "flags": "i",
-    "min_count": 1,
-    "_source": "4T:84-100. Every cold-email-first-touch and post-connect DM must have at least one neutral how/what/why-are-you question."
+    "_source": "Leading and moon-and-stars questions are pushy. They stay banned."
   },
   "specific_pass_phrases": {
-    "lean_back_ctas": [
-      "worth a look",
-      "worth looking into",
-      "worth a closer look",
-      "worth a peek",
-      "worth a skim",
-      "worth a read",
-      "worth an exchange",
-      "worth a conversation",
-      "worth connecting",
-      "worth connecting here",
-      "open to connect",
-      "open to connecting",
-      "open to connecting here",
-      "open to taking a look",
-      "open to learning more",
-      "is this on your roadmap this quarter",
-      "is this on your roadmap",
-      "does this belong in the roadmap conversation",
-      "is this a priority this quarter",
-      "or tabled",
-      "or table for now",
-      "or ignore"
+    "soft_asks": [
+      "Worth a coffee there?",
+      "Worth a coffee at {{event_name}}?",
+      "Worth a look?",
+      "Worth a read?",
+      "Worth a skim?",
+      "Open to connecting?"
     ],
-    "_source": "canon-approved closers (4T transcript + cold-email-archive:646-672)."
+    "_source": "Soft asks from the gold example and from real sent mail (\"Worth a coffee there?\"). No ask at all is also fine."
   },
   "llm_cliche_blocklist": {
     "_about": "Phrases that mark text as LLM-generated. Hard-ban categories trigger quality_flag: rules_violated. See data/llm-cliche-blocklist.md for the full spec.",

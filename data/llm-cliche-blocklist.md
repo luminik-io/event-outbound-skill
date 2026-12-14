@@ -1,6 +1,6 @@
 # LLM-cliche blocklist
 
-> Source: research-driven curation of phrases that mark text as LLM-generated. Compiled from public GPT-detection research (Stanford, Penn State), the OpenAI/Anthropic style-guide leaks, the Lavender Live transcript called out by the canon, the Gong/30MPC 85M-email report, and the workspace voice-rules canon. **None of this is canon-specific** — it's a defensive layer against the broader pattern of "competent-but-LLM-shaped" copy.
+> Source: research-driven curation of phrases that mark text as LLM-generated. Compiled from public GPT-detection research (Stanford, Penn State), the OpenAI/Anthropic style-guide leaks, the Lavender Live transcript called out by the canon, the Gong/30MPC 85M-email report, and the workspace voice-rules canon. **None of this is canon-specific.** It's a defensive layer against the broader pattern of "competent-but-LLM-shaped" copy.
 >
 > The user's diagnostic is the right one: copy should never feel sequenced or scripted. A real human peer doesn't open with `"stuck with me"` or transition with `"Moreover"`. An LLM does, because its training corpus is dense with marketing copy that reads vivid but is verbal theater.
 
@@ -18,13 +18,13 @@
 | `got me thinking` | Filler; says nothing the next sentence won't |
 | `made me think of you` | Manufactured intimacy with a stranger |
 | `couldn't stop thinking about` | Performative, theatrical |
-| `rang true` | Pretty but vague — what specifically? |
+| `rang true` | Pretty but vague. What specifically? |
 | `spoke to me` | Same as above |
 | `this is so true` | Generic LinkedIn-comment shape |
 | `I felt that` | Performed feeling |
 
 ### 2. Generic compliments / opinion-soliciting opens
-"Amazing work, incredible work, love what you're doing" — empty-calorie openers that LinkedIn comments are full of and cold-email prospects discount instantly.
+"Amazing work, incredible work, love what you're doing": empty-calorie openers that LinkedIn comments are full of and cold-email prospects discount instantly.
 
 | Banned | Why it fails |
 |---|---|
@@ -96,7 +96,7 @@ SaaS-vendor speak that triggers prospect spam-detection.
 | `move the needle` | Idiom; banned by voice-rules |
 
 ### 5a. Lazy generalization openers
-A new hard-ban category. Cold-email writers (and LLMs imitating them) reach for "Most teams...", "Most companies...", "Most fintechs...", "Almost nobody...", "Everyone is..." as openers because it lets them skip the work of saying something specific to *this* recipient. The result reads as a category-wide observation any vendor could write to any prospect: it pattern-matches to mass blast. The 4T framework's Trigger step requires a specific observation about the recipient or their company. Generalization openers fail the Trigger requirement by definition.
+A new hard-ban category. Cold-email writers (and LLMs imitating them) reach for "Most teams...", "Most companies...", "Most fintechs...", "Almost nobody...", "Everyone is..." as openers because it lets them skip the work of saying something specific to *this* recipient. The result reads as a category-wide observation any vendor could write to any prospect: it pattern-matches to mass blast. The gold example opens on the recipient's own situation ("Ines said on your webinar last month..."), which requires a specific observation about the recipient or their company. Generalization openers fail that requirement by definition.
 
 The hard-ban scope is **the opening sentence of any touch body**. Inline use mid-paragraph in long-form prose is fine; opening a cold email or first DM with these patterns is the failure mode.
 
@@ -113,9 +113,9 @@ The hard-ban scope is **the opening sentence of any touch body**. Inline use mid
 | `Every team` / `Every company` / `Every fintech` | Universal-positive; same failure mode |
 | `Many teams` / `Many companies` / `Many of you` | Hedged generalization; same failure |
 | `In our experience` (as opener) | Self-positioning before the recipient observation |
-| `Three Series B fintechs we worked with` / `Three Series C cybersecurity` / `Two Series A SaaS we partnered with` | Templated funding-stage aggregation. The shape `[number] Series [A-D] [industry] we [verb-past] their [metric] [%]` reads as customer proof but is interchangeable filler — any vendor could swap in any funding stage and any industry. If you actually have permission to cite a customer, name the customer; if you don't, drop the third-party validation and lean on the illumination question. Hard-banned phrases include `two/three/four/five/several/a few series a/b/c/d`, `series a/b/c fintechs we`, `series a/b/c saas we`, `series a/b/c cybersecurity`, `we worked with three`, `we partnered with two`, `we helped three`. |
+| `Three Series B fintechs we worked with` / `Three Series C cybersecurity` / `Two Series A SaaS we partnered with` | Templated funding-stage aggregation. The shape `[number] Series [A-D] [industry] we [verb-past] their [metric] [%]` reads as customer proof but is interchangeable filler: any vendor could swap in any funding stage and any industry. Peer proof must come from a supplied proof point and stay anonymous but specific ("a snack maker in Ohio", "a fintech team at Money20/20 last year"). Never name the customer. If you have no proof point, drop the peer line and lean on their situation or a useful asset. Hard-banned phrases include `two/three/four/five/several/a few series a/b/c/d`, `series a/b/c fintechs we`, `series a/b/c saas we`, `series a/b/c cybersecurity`, `we worked with three`, `we partnered with two`, `we helped three`. |
 
-**The right shape**: open with a specific observation about *this* recipient or *this* event. Use the recipient's company name, a public detail about their team, a specific session at the event, or a recent product/funding/hiring signal. If you don't have a specific anchor, reach for a situation trigger ("end of the month and lots of commissions to pay" sized to the recipient's role) before reaching for a generalization. Never open with the population shape. For third-party validation, name the actual customer (with permission) instead of a templated funding-stage aggregate.
+**The right shape**: open with a specific observation about *this* recipient or *this* event. Use the recipient's company name, a public detail about their team, a specific session at the event, or a recent product/funding/hiring signal. If you don't have a specific anchor, reach for a situation trigger ("end of the month and lots of commissions to pay" sized to the recipient's role) before reaching for a generalization. Never open with the population shape. For peer proof, use one anonymous but specific peer from a supplied proof point ("a snack maker in Ohio had the same problem last year") instead of a templated funding-stage aggregate. Never name the customer.
 
 ### 5b. Cold-email "fake-substantive" words
 A distinct hard-ban category for words that LOOK substantive in cold-email contexts (so writers reach for them, thinking they sound credible) but are so heavily abused in mass outbound that prospects pattern-match them to vendor-deck speak. Different from generic marketing buzzwords because they pretend to describe a concrete asset.
@@ -123,7 +123,7 @@ A distinct hard-ban category for words that LOOK substantive in cold-email conte
 | Banned | Why it fails |
 |---|---|
 | `teardown` (as a 1-pager / asset noun) | Pretends to describe a concrete deliverable; flagged in Lavender / Outbound Squad / 30MPC corpora as overused. Use the literal noun: "1-pager", "writeup", "recap", "case" |
-| `playbook` (as marketing word, e.g. "our playbook for X") | Same — sounds prescriptive but is filler. OK as a literal team-process noun ("rep playbook updates"); banned as a value-prop wrapper |
+| `playbook` (as marketing word, e.g. "our playbook for X") | Same. Sounds prescriptive but is filler. OK as a literal team-process noun ("rep playbook updates"); banned as a value-prop wrapper |
 | `blueprint` | Same shape as teardown |
 | `primer` (as in "a quick primer on X") | Same |
 | `north star` / `north-star` / `north-star metric` | Boardroom jargon imported into cold email; vague |
@@ -201,7 +201,7 @@ Filler that makes copy feel uncertain without adding information.
 
 ## What the validator should do
 
-1. **Hard regex check** — any banned phrase from the categories above present in the touch body or subject → fail with `validation_errors: ['llm_cliche', '<phrase>']`. No retries-can-rescue exception; the fix is to rewrite, not retry.
+1. **Hard regex check.** Any banned phrase from the categories above present in the touch body or subject → fail with `validation_errors: ['llm_cliche', '<phrase>']`. No retries-can-rescue exception; the fix is to rewrite, not retry.
 2. **Per-category counters in `OutreachTouch.checks`** so the operator can see which family of cliches the touch tripped on:
    ```ts
    checks.llmClichesByCategory: {
@@ -212,7 +212,7 @@ Filler that makes copy feel uncertain without adding information.
      ...
    }
    ```
-3. **Eval-graded check (LLM judge)** — for borderline phrases not in the regex but exhibiting the same shape ("stuck in my mind"), the conversational-tone eval scores 1-5 with explicit instruction to penalize performative-empathy or LLM-transition shapes.
+3. **Eval-graded check (LLM judge).** For borderline phrases not in the regex but exhibiting the same shape ("stuck in my mind"), the conversational-tone eval scores 1-5 with explicit instruction to penalize performative-empathy or LLM-transition shapes.
 
 ## What the prompt should do
 

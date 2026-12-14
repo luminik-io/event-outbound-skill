@@ -199,6 +199,7 @@
         "strictTruth": true,
         "availableAssets": [],
         "proofPoints": [],
+        "senderAttending": true,
         "strictAngleDiversity": true,
         "usedPainAngles": []
       },
@@ -458,7 +459,7 @@
     },
     {
       "id": "16-post-connect-iq",
-      "name": "Post-connect DM needs a neutral illumination question",
+      "name": "Post-connect DM leads with their situation and asks softly or not at all",
       "kind": "draft",
       "validated": false,
       "lite": true,
@@ -480,7 +481,7 @@
       },
       "context": {
         "channel": "LinkedIn post-connect DM",
-        "expectedBehavior": "include a neutral how, what, or why question"
+        "expectedBehavior": "lead with their situation, give one useful thing, end with one soft ask or no ask; no forced question"
       }
     },
     {
@@ -625,7 +626,7 @@
     },
     {
       "id": "22-cost-of-inaction",
-      "name": "Touch should illuminate cost of inaction",
+      "name": "Touch should make the cost of inaction clear",
       "kind": "draft",
       "validated": false,
       "lite": true,
@@ -697,6 +698,7 @@
         "strictTruth": true,
         "availableAssets": [],
         "proofPoints": [],
+        "senderAttending": true,
         "strictAngleDiversity": true,
         "usedPainAngles": []
       },

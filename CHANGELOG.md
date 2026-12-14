@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.4.0 (2026-12-14)
+
+Earned, contextual outreach that reads like a helpful member of the reader's own team, plus current, configurable models for headless runs.
+
+### Added
+- The gold example (Halden Foods) is now the bar in `SKILL.md`, the prompts, the canonical examples and the docs.
+- Subject rules: 1-6 words, at most 48 characters, lowercase-ish, specific to their event or situation, no clickbait and no fake `Re:`/`Fwd:` (`subjectFakeReply`, `subjectClickbait`, `subjectTitleCase`, `subjectCharCount`, `subjectGeneric`).
+- Phone readability: one thought per line, at most 32 words per line and 30 per sentence (`wallOfText`, `longSentence`, `tooFewLines`).
+- Opener and sign-off: `{{first_name}},` on its own line for email, and `- Name` as the last line (`openerFormat`, `openerOwnLine`, `missingSignoff`, `signoffFormat`, `bannedClosing`).
+- Ask rules: at most one question, on the last line, short and soft; meeting grabs rejected (`tooManyQuestions`, `askNotLast`, `askTooLong`, `meetingGrab`, `ctaType`).
+- Anonymous peer proof: named customers are rejected (`namedCustomerProof`). Strict mode now also checks quoted triggers against `observedSignals` (`unsourcedTriggerClaim`) and meetup lines against `senderAttending` (`unsourcedEventPresence`).
+- `src/llm`: Claude and OpenAI adapters behind the existing `TouchGenerator` type, plus an optional small-model `TouchJudge`. Defaults live in `config/models.json` (drafting `claude-sonnet-5-5` / `gpt-6.2-sol`, judging `claude-haiku-5-5` / `gpt-6-luna`, quality tier `claude-opus-5-5` / `gpt-6.3-astra`) and are overridden with `EVENT_OUTBOUND_*` env vars. Keys come from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`.
+- Four fixture-driven dry-run sequences in `tests/fixtures/sample-sequences.ts`, run end to end through `generateSequence()` in CI without an API key.
+- `scripts/run-example.ts --rerun [--judge]` regenerates an example with the configured model.
+
+### Changed
+- The ask is optional. Pure-value touches with `cta_type: "none"` pass.
+- Body lengths are shorter and counted without the opener and sign-off.
+- Plain numbers are allowed in subjects, and `{{company}}` / `{{event_name}}` may appear there.
+- `{{company}}` may sit in the subject or the body.
+- The pronoun rule now fails only when "we" outnumbers "you".
+- `generateSequence()` validates through `scripts/validate-touch.mjs`, the same CLI the installed skill uses, instead of a duplicated TypeScript copy.
+- The first email in a mixed sequence is briefed as a first touch even after a LinkedIn note.
+- The bundled adapters send effort and structured output and never send `temperature`. Claude Sonnet and Opus requests enable server-side refusal fallback.
+
+### Removed
+- The required illumination question, the required lean-back CTA, the ban on a sign-off inside the body, all-lowercase subjects, the ban on digits in subjects, and the median sentence-length rule.
+
 ## v0.3.0 (2026-08-23)
 
 ### Added

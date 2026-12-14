@@ -5,8 +5,10 @@
 //   npx tsx scripts/run-example.ts examples/black-hat-usa-2026
 //
 // If sequencer-output.json already exists in the example dir, the generator
-// step is skipped and only the markdown rendering re-runs. Pass
-// `--rerun` to force regeneration. Pass `--explain` to expand per-touch
+// step is skipped and only the markdown rendering re-runs. Pass `--rerun` to
+// regenerate with the configured model (config/models.json, env overrides;
+// needs ANTHROPIC_API_KEY or OPENAI_API_KEY). Pass `--judge` to add the small
+// tone-review model. Pass `--explain` to expand per-touch
 // validation details (banned phrases caught, cliche categories tripped, full
 // `checks` object) inline below each touch.
 
@@ -22,6 +24,8 @@ import type {
   OutreachSequence,
   OutreachTouch,
 } from '../src/types/index.js';
+import { generateSequence } from '../src/agents/sequencer.js';
+import { createTouchGenerator, createTouchJudge } from '../src/llm/index.js';
 
 async function readJson<T>(dir: string, file: string): Promise<T> {
   const raw = await readFile(join(dir, file), 'utf-8');
@@ -43,9 +47,9 @@ function qualityScore(touch: OutreachTouch): number {
   const c = touch.checks;
   if (c.bannedWordsFound.length === 0) s += 0.5;
   if (c.youVsWeRatio >= 1) s += 0.5;
-  if (c.hasIlluminationQuestion) s += 0.5;
+  if ((c.maxWordsPerLine ?? 0) <= 32 && (c.bodyLineCount ?? 0) >= 2) s += 0.5;
   if (c.specificityHits > 0) s += 0.25;
-  if (touch.cta_type === 'make_offer' || touch.cta_type === 'ask_for_interest') s += 0.5;
+  if ((c.questionCount ?? 0) <= 1 && (c.meetingGrabHits ?? []).length === 0) s += 0.5;
   if (!c.hasEmDash && !c.hasExclamation && !c.hasEmoji) s += 0.25;
   return Math.min(5, Math.round(s * 10) / 10);
 }
@@ -87,9 +91,9 @@ function renderTouchMarkdown(touch: OutreachTouch, n: number, explain: boolean):
   if (explain) {
     const c = touch.checks;
     const checkLines = [
-      `- subject words: ${c.subjectWordCount} · all-lowercase: ${c.allLowercase}`,
-      `- body words: ${c.bodyWordCount} · sentences: ${c.bodySentenceCount} · chars: ${c.bodyCharCount}`,
-      `- you/we ratio: ${c.youVsWeRatio.toFixed(2)} · illumination Q: ${c.hasIlluminationQuestion} · leading Q: ${c.hasLeadingQuestion}`,
+      `- subject words: ${c.subjectWordCount} · opener: ${c.opener ?? '(none)'} · sign-off: ${c.signoff ?? '(none)'}`,
+      `- body words: ${c.bodyWordCount} · lines: ${c.bodyLineCount ?? '?'} · longest line: ${c.maxWordsPerLine ?? '?'} words · sentences: ${c.bodySentenceCount}`,
+      `- you/we ratio: ${c.youVsWeRatio.toFixed(2)} · ask: ${c.askSentence ?? '(none)'} · leading Q: ${c.hasLeadingQuestion}`,
       `- em-dash: ${c.hasEmDash} · exclamation: ${c.hasExclamation} · emoji: ${c.hasEmoji} · specificity hits: ${c.specificityHits}`,
       `- banned phrases: ${c.bannedWordsFound.length === 0 ? '(none)' : c.bannedWordsFound.join(', ')}`,
     ];
@@ -116,7 +120,7 @@ type SequenceStats = {
   topTier: number;
   bandCounts: { [band: string]: number };
   ctaMix: { [cta: string]: number };
-  illuminationCoverage: number;
+  noAskCount: number;
 };
 
 function computeStats(out: SequencerOutput): SequenceStats {
@@ -127,10 +131,9 @@ function computeStats(out: SequencerOutput): SequenceStats {
     topTier: 0,
     bandCounts: {},
     ctaMix: {},
-    illuminationCoverage: 0,
+    noAskCount: 0,
   };
   let scoreSum = 0;
-  let illumHits = 0;
   for (const personaId of Object.keys(out.sequencesByPersona)) {
     for (const t of out.sequencesByPersona[personaId].touches) {
       stats.total += 1;
@@ -141,11 +144,10 @@ function computeStats(out: SequencerOutput): SequenceStats {
       const band = scoreBand(s);
       stats.bandCounts[band] = (stats.bandCounts[band] || 0) + 1;
       stats.ctaMix[t.cta_type] = (stats.ctaMix[t.cta_type] || 0) + 1;
-      if (t.checks.hasIlluminationQuestion) illumHits += 1;
+      if (t.checks.hasAsk === false) stats.noAskCount += 1;
     }
   }
   stats.avgScore = stats.total > 0 ? scoreSum / stats.total : 0;
-  stats.illuminationCoverage = stats.total > 0 ? illumHits / stats.total : 0;
   return stats;
 }
 
@@ -163,9 +165,9 @@ function renderStatsMarkdown(stats: SequenceStats): string {
     `- **Average quality:** ${stats.avgScore.toFixed(2)}/5`,
     `- **Score bands:** ${bandSummary}`,
     `- **CTA mix:** ${ctaSummary}`,
-    `- **Illumination-question coverage:** ${(stats.illuminationCoverage * 100).toFixed(0)}% of touches`,
+    `- **No-ask touches:** ${stats.noAskCount} of ${stats.total}`,
     '',
-    '> Quality score is a presentation-layer derivation from `OutreachTouch.checks`. 2.5 floor when all hard validators pass; bonuses for "you" majority pronoun ratio, illumination question, specificity hits, lean-back CTA type, and absence of formatting tells. Run with `--explain` to expand each touch\'s `checks` block.',
+    '> Quality score is a presentation-layer derivation from `OutreachTouch.checks`. 2.5 floor when all hard validators pass; bonuses for "you" majority pronoun ratio, short phone-readable lines, specificity hits, at most one soft ask with no meeting grab, and absence of formatting tells. Run with `--explain` to expand each touch\'s `checks` block.',
     '',
   ];
   return lines.join('\n');
@@ -196,7 +198,7 @@ function renderSequenceMarkdown(
   lines.push('');
   lines.push(renderStatsMarkdown(stats));
   lines.push(
-    '> Generated by `event-outbound-skill` — every touch validated against `data/cold-email-benchmarks.json` and `data/cold-outbound-rules.json` (subject ≤4 words lowercase, channel-specific body length, banned-phrase blocklist, LLM-cliche blocklist across 8 categories, "you" > "we" pronoun majority, CTA ranking `make_offer` > `ask_for_interest`, no exclamation marks, no em-dashes). Touches that fail all 3 generation attempts ship with `quality_flag: rules_violated` so a human can reroute them rather than ship bad copy.',
+    '> Generated by `event-outbound-skill`. Every touch is checked by `scripts/validate-touch.mjs` against `data/cold-email-benchmarks.json` and `data/cold-outbound-rules.json`: short specific subject with no fake "Re:", "Name," opener, short phone-readable lines, one soft ask or none, no meeting grabs, anonymous peer proof only, "- Name" sign-off, banned-phrase and LLM-cliche blocklists, no exclamation marks or em dashes. Touches that fail all 3 attempts ship with `quality_flag: rules_violated` so a human can rework them.',
   );
   lines.push('');
   lines.push('---');
@@ -225,8 +227,9 @@ async function main() {
   const exampleDir = args.find((a) => !a.startsWith('--'));
   const forceRerun = args.includes('--rerun');
   const explain = args.includes('--explain');
+  const useJudge = args.includes('--judge');
   if (!exampleDir) {
-    console.error('Usage: tsx scripts/run-example.ts <example-dir> [--rerun] [--explain]');
+    console.error('Usage: tsx scripts/run-example.ts <example-dir> [--rerun] [--judge] [--explain]');
     process.exit(1);
   }
 
@@ -241,10 +244,21 @@ async function main() {
     console.error(`Reusing cached ${jsonPath} (pass --rerun to regenerate).`);
     out = await readJson<SequencerOutput>(exampleDir, 'sequencer-output.json');
   } else {
+    const generator = createTouchGenerator();
+    const keyEnv = generator.resolved.apiKeyEnv;
+    if (!process.env[keyEnv]) {
+      console.error(
+        `No cached ${jsonPath} and ${keyEnv} is not set. Claude Code and Codex run this skill with the active session and need no key. For headless runs set ${keyEnv} (or EVENT_OUTBOUND_PROVIDER) and pass --rerun.`,
+      );
+      process.exit(1);
+    }
+    const judge = useJudge ? createTouchJudge() : undefined;
     console.error(
-      `No cached ${jsonPath} found. Claude Code runs this skill with the active Claude session and the local validator. For headless runs, call generateSequence() from your own script and inject a TouchGenerator.`,
+      `Drafting with ${generator.resolved.provider}/${generator.resolved.model}` +
+        (judge ? `, tone review with ${judge.resolved.model}` : ''),
     );
-    process.exit(1);
+    out = await generateSequence(eventContext, companyIcp, sequenceParams, generator, { judge });
+    await writeFile(jsonPath, `${JSON.stringify(out, null, 2)}\n`, 'utf-8');
   }
 
   const stats = computeStats(out);

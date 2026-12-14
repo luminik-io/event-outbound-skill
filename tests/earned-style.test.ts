@@ -1,0 +1,284 @@
+import { spawnSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+
+type TouchResult = {
+  isValid: boolean;
+  errors: { rule: string; message: string }[];
+  checks: Record<string, unknown>;
+};
+
+function runTouch(payload: Record<string, unknown>): TouchResult {
+  const result = spawnSync('node', ['scripts/validate-touch.mjs', '--stdin'], {
+    input: JSON.stringify(payload),
+    encoding: 'utf-8',
+  });
+  expect(result.status).toBe(0);
+  return JSON.parse(result.stdout) as TouchResult;
+}
+
+const rules = (parsed: TouchResult) => parsed.errors.map((e) => e.rule);
+const body = (...lines: string[]) => lines.join('\n\n');
+
+const HALDEN = {
+  subject: 'changeovers @ {{company}}',
+  body: body(
+    '{{first_name}},',
+    "Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up.",
+    'A snack maker in Ohio had the same problem last year. They started staging film and labels before the line stopped, and changeovers dropped to 35 minutes without the extra shift.',
+    'Their two-page changeover checklist is attached.',
+    "We'll both be at Northgate Packaging Expo on the 12th. Worth a coffee there?",
+    '- Megan',
+  ),
+  channel: 'email',
+  touch_type: 'cold_email_first_touch',
+  cta_type: 'ask_for_interest',
+  eventName: 'Northgate Packaging Expo',
+  personaPriorities: ['cut changeover time on the Leeds line'],
+  personaPainPoints: ['90-minute changeovers force a weekend shift'],
+};
+
+const HALDEN_SOURCES = {
+  strictTruth: true,
+  observedSignals: [
+    'Ines said on the webinar last month that Leeds line changeovers take 90 minutes and a weekend shift is being added',
+  ],
+  proofPoints: [
+    'A snack maker in Ohio staged film and labels before the line stopped; changeovers dropped to 35 minutes without the extra shift',
+  ],
+  availableAssets: ['two-page changeover checklist'],
+  senderAttending: true,
+};
+
+const SHORT = {
+  ...HALDEN,
+  body: body(
+    '{{first_name}},',
+    'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+    'Staging film and labels before the line stops is the cheapest place to win that time back.',
+    'Worth a look before you staff the extra shift?',
+    '- Megan',
+  ),
+};
+
+describe('gold example', () => {
+  it('passes the strict validator when its sources are supplied', () => {
+    const parsed = runTouch({ ...HALDEN, ...HALDEN_SOURCES });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.checks.signoff).toBe('- Megan');
+    expect(parsed.checks.askSentence).toBe('Worth a coffee there?');
+  });
+
+  it('fails strict truth on each unsourced claim', () => {
+    const parsed = runTouch({ ...HALDEN, strictTruth: true });
+    expect(rules(parsed)).toEqual(
+      expect.arrayContaining([
+        'unsourcedAssetPromise',
+        'unsourcedProofClaim',
+        'unsourcedTriggerClaim',
+        'unsourcedEventPresence',
+      ]),
+    );
+  });
+
+  it('only allows the meetup line when the sender is attending', () => {
+    const parsed = runTouch({ ...HALDEN, ...HALDEN_SOURCES, senderAttending: false });
+    expect(rules(parsed)).toEqual(['unsourcedEventPresence']);
+  });
+});
+
+describe('subject lines', () => {
+  it('accepts short, specific, lowercase-ish subjects with "@" and a number', () => {
+    expect(runTouch({ ...SHORT, subject: 'leeds changeovers @ {{company}}' }).isValid).toBe(true);
+    expect(runTouch({ ...SHORT, subject: 'q3 changeovers' }).isValid).toBe(true);
+  });
+
+  it('rejects fake replies and forwards', () => {
+    for (const subject of ['Re: changeovers', 'FW: changeovers', 'fwd: changeovers']) {
+      expect(rules(runTouch({ ...SHORT, subject })), subject).toContain('subjectFakeReply');
+    }
+  });
+
+  it('rejects clickbait', () => {
+    for (const subject of ['quick question', '2x faster changeovers', 'changeovers?', 'act now']) {
+      expect(rules(runTouch({ ...SHORT, subject })), subject).toContain('subjectClickbait');
+    }
+  });
+
+  it('rejects Title Case and long subjects', () => {
+    expect(rules(runTouch({ ...SHORT, subject: 'Faster Changeovers For Your Line' }))).toContain(
+      'subjectTitleCase',
+    );
+    expect(
+      rules(runTouch({ ...SHORT, subject: 'how the leeds line could get changeovers down this year' })),
+    ).toContain('subjectWordCount');
+  });
+
+  it('rejects subjects with nothing about their event or situation', () => {
+    expect(rules(runTouch({ ...SHORT, subject: 'following up' }))).toContain('subjectGeneric');
+  });
+});
+
+describe('asks', () => {
+  it('allows a touch with no ask at all', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      cta_type: 'none',
+      body: body(
+        '{{first_name}},',
+        'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+        'Staging film and labels before the line stops is the cheapest place to win that time back.',
+        '- Megan',
+      ),
+    });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.checks.hasAsk).toBe(false);
+  });
+
+  it('no longer requires an illumination question or a lean-back CTA', () => {
+    const parsed = runTouch(SHORT);
+    expect(rules(parsed)).not.toContain('illuminationQuestion');
+    expect(rules(parsed)).not.toContain('clearCta');
+    expect(parsed.isValid).toBe(true);
+  });
+
+  it('rejects stacked questions and an ask that is not the last line', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      body: body(
+        '{{first_name}},',
+        'How long do changeovers on your Leeds line take today?',
+        'Is a weekend shift really the fix?',
+        'Staging film and labels before the line stops wins most of that time back.',
+        '- Megan',
+      ),
+    });
+    expect(rules(parsed)).toEqual(expect.arrayContaining(['tooManyQuestions', 'askNotLast']));
+  });
+
+  it('rejects meeting grabs', () => {
+    for (const ask of [
+      'Do you have 15 minutes on Tuesday?',
+      'Can we book a call next week?',
+      'Are you free Thursday afternoon?',
+    ]) {
+      const parsed = runTouch({
+        ...SHORT,
+        body: body(
+          '{{first_name}},',
+          'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+          'Staging film and labels before the line stops is the cheapest place to win that time back.',
+          ask,
+          '- Megan',
+        ),
+      });
+      expect(rules(parsed), ask).toContain('meetingGrab');
+    }
+  });
+
+  it('rejects a cta_type outside make_offer, ask_for_interest and none', () => {
+    expect(rules(runTouch({ ...SHORT, cta_type: 'ask_for_meeting' }))).toContain('ctaType');
+  });
+});
+
+describe('phone readability', () => {
+  it('rejects a wall of text', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      body: body(
+        '{{first_name}},',
+        'Changeovers on your Leeds line take 90 minutes and a weekend shift is the usual fix when demand climbs, but staging film and labels before the line stops is the cheapest place to win that time back, which is what most packaging teams try first.',
+        '- Megan',
+      ),
+    });
+    expect(rules(parsed)).toEqual(expect.arrayContaining(['wallOfText', 'longSentence']));
+  });
+
+  it('reports line and sentence sizes', () => {
+    const parsed = runTouch(SHORT);
+    expect(parsed.checks.bodyLineCount).toBe(3);
+    expect(parsed.checks.maxWordsPerLine).toBeLessThanOrEqual(32);
+  });
+});
+
+describe('opener and sign-off', () => {
+  it('requires "{{first_name}}," on its own line for email', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      body: SHORT.body.replace('{{first_name}},\n\n', '{{first_name}}, '),
+    });
+    expect(rules(parsed)).toContain('openerOwnLine');
+  });
+
+  it('rejects "Hi", "Hey" and "Dear" openers', () => {
+    for (const opener of ['Hi {{first_name}},', 'Hey {{first_name}},', 'Dear {{first_name}},']) {
+      const parsed = runTouch({ ...SHORT, body: SHORT.body.replace('{{first_name}},', opener) });
+      expect(rules(parsed), opener).toContain('templateGreeting');
+    }
+  });
+
+  it('requires "- Name" and rejects closing formulas and title blocks', () => {
+    const noSignoff = runTouch({ ...SHORT, body: SHORT.body.replace('\n\n- Megan', '') });
+    expect(rules(noSignoff)).toContain('missingSignoff');
+
+    const regards = runTouch({
+      ...SHORT,
+      body: SHORT.body.replace('- Megan', 'Best regards,\nMegan Shaw\nHead of Sales, Acme'),
+    });
+    expect(rules(regards)).toEqual(expect.arrayContaining(['bannedClosing', 'missingSignoff']));
+  });
+
+  it('accepts a {{sender_first_name}} merge field as the sign-off', () => {
+    const parsed = runTouch({ ...SHORT, body: SHORT.body.replace('- Megan', '- {{sender_first_name}}') });
+    expect(parsed.isValid).toBe(true);
+  });
+});
+
+describe('peer proof', () => {
+  it('rejects a named customer, even with a source', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      proofPoints: ['Nestle cut changeovers to 35 minutes'],
+      body: body(
+        '{{first_name}},',
+        'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+        'Customers like Nestle cut that to 35 minutes by staging film before the line stopped.',
+        'Worth a look before you staff the extra shift?',
+        '- Megan',
+      ),
+    });
+    expect(rules(parsed)).toContain('namedCustomerProof');
+  });
+
+  it('accepts anonymous peer proof that matches a supplied proof point', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      strictTruth: true,
+      proofPoints: [
+        'A snack maker in Ohio staged film and labels before the line stopped; changeovers dropped to 35 minutes',
+      ],
+      body: body(
+        '{{first_name}},',
+        'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+        'A snack maker in Ohio started staging film and labels before the line stopped, and changeovers dropped to 35 minutes.',
+        'Worth a look before you staff the extra shift?',
+        '- Megan',
+      ),
+    });
+    expect(parsed.errors).toEqual([]);
+  });
+
+  it('rejects invented anonymous proof in strict mode', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      strictTruth: true,
+      body: body(
+        '{{first_name}},',
+        'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+        'A snack maker in Ohio started staging film and labels before the line stopped, and changeovers dropped to 35 minutes.',
+        'Worth a look before you staff the extra shift?',
+        '- Megan',
+      ),
+    });
+    expect(rules(parsed)).toContain('unsourcedProofClaim');
+  });
+});

@@ -202,6 +202,17 @@ const sequenceProofPoints = (inputValue, sequence) =>
   inputValue.proof_points ||
   inputValue.brief?.proofPoints ||
   [];
+const sequenceObservedSignals = (inputValue, sequence) =>
+  sequence?.observedSignals ||
+  sequence?.observed_signals ||
+  inputValue.observedSignals ||
+  inputValue.observed_signals ||
+  inputValue.brief?.observedSignals ||
+  [];
+const senderAttendingFor = (inputValue, sequence) =>
+  sequence?.senderAttending === true ||
+  inputValue.senderAttending === true ||
+  inputValue.brief?.senderAttending === true;
 const painAngleContext = (touch) => {
   const angle = touch?.pain_angle || {};
   return [
@@ -325,12 +336,6 @@ function validateTouchShape(personaId, touch, index) {
       touchSlot: slot,
     });
   }
-  if (/\n\s*\n\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s*$/.test(touch.body || '')) {
-    addError('signatureBlock', 'touch.body must not include a sender signature.', {
-      personaId,
-      touchSlot: slot,
-    });
-  }
   if (/^\s*(?:hi|hey|hello)\s+\{\{first_name\}\}\s*,/i.test(touch.body || '')) {
     addError('templateGreeting', 'Do not open generated bodies with Hi/Hey/Hello.', {
       personaId,
@@ -364,6 +369,8 @@ function validateTouchWithCli(inputValue, sequence, personaId, touch, usedPainAn
     strictTruth: inputValue.strictTruth !== false,
     availableAssets: sequenceAvailableAssets(inputValue, sequence),
     proofPoints: sequenceProofPoints(inputValue, sequence),
+    observedSignals: sequenceObservedSignals(inputValue, sequence),
+    senderAttending: senderAttendingFor(inputValue, sequence),
     strictAngleDiversity: true,
     painAngle: touch.pain_angle,
     pain_angle: touch.pain_angle,
