@@ -1,6 +1,8 @@
 # Claude Showcase Runs
 
-These fixtures are real Claude runs against the installed `event-outbound` skill. They are not golden copy to paste blindly. They are inspectable evidence for what Claude produced with the current skill instructions, plus deterministic checks for the quality invariants we care about.
+These fixtures started as real Claude runs against the installed `event-outbound` skill. They are not golden copy to paste blindly. They are inspectable evidence for how the skill behaves, plus deterministic checks for the quality invariants we care about.
+
+When the earned, contextual style landed (short lines, `{{first_name}},` on its own line, one soft ask or none, a `- Name` sign-off), the positive case's four touches were revised by hand to that style and re-checked with `validate-touch.mjs`, `validate-sequence.mjs` and `validate-artifact.mjs`. The guardrail transcripts are unchanged apart from punctuation.
 
 Generated on 2026-05-11 with the standard Claude Code CLI:
 
@@ -25,4 +27,6 @@ Run the deterministic checks:
 npm run check:showcase
 ```
 
-To regenerate these with Claude, run the prompts in each case directory. Because Claude output is nondeterministic and requires local auth, regeneration is intentionally not part of CI. Any refreshed positive fixture must pass both `validate-touch.mjs` per step and `validate-sequence.mjs` across the whole cadence.
+`check:showcase` re-runs `validate-artifact.mjs` on the positive case, which re-validates every touch with the current rules, so a rule change that breaks the fixture fails CI.
+
+To regenerate these with Claude, run the prompts in each case directory. Because Claude output is nondeterministic and requires local auth, regeneration is intentionally not part of CI. Any refreshed positive fixture must pass `validate-touch.mjs` per step, `validate-sequence.mjs` across the whole cadence, and `validate-artifact.mjs` on the final files.

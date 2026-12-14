@@ -12,4 +12,4 @@ This directory ships the input fixtures (`event-context.json`, `company-icp.json
 Generate the event-outbound sequence for examples/singapore-fintech-festival-2026 using the inputs in this directory. Ask for any missing proof, available assets, sender event logistics, and cadence decisions before drafting. Validate every touch via scripts/validate-touch.mjs and the full sequence via scripts/validate-sequence.mjs. Write final_sequence.md and sequencer-output.json when all checks pass.
 ```
 
-Claude reads the installed rules, drafts each touch following the 4T framework, validates via the bundled CLI, and revises on failure. No external API key required.
+Claude reads the installed rules, drafts each touch in the earned, contextual style of the gold example in `skills/event-outbound/SKILL.md`, validates it with the bundled CLI, and revises on failure. No external API key required.

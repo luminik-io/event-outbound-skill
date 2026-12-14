@@ -196,6 +196,11 @@ function renderSequenceMarkdown(
   lines.push(
     `**Sender:** ${params.sendingIdentity.name}, ${params.sendingIdentity.title} at ${params.sendingIdentity.company}`,
   );
+  const note = (params as { _about?: string })._about;
+  if (note) {
+    lines.push('');
+    lines.push(`> ${note}`);
+  }
   lines.push('');
   lines.push(renderStatsMarkdown(stats));
   lines.push(

@@ -66,6 +66,26 @@ function checkPositiveCase() {
       encoding: 'utf8',
     }),
   );
+  const artifactValidation = JSON.parse(
+    execFileSync(
+      'node',
+      [
+        'scripts/validate-artifact.mjs',
+        '--sequence',
+        join(dir, 'sequencer-output.json'),
+        '--final',
+        join(dir, 'final_sequence.md'),
+      ],
+      { cwd: ROOT, encoding: 'utf8' },
+    ),
+  );
+  if (artifactValidation.isValid !== true) {
+    fail(
+      `positive: artifact validation failed (touches re-checked with current rules): ${artifactValidation.errors
+        .map((error) => `${error.rule}${error.offendingValue ? ` (${error.offendingValue})` : ''}`)
+        .join(', ')}`,
+    );
+  }
   const touches = flattenTouches(output);
 
   if (output.strictTruth !== true) fail('positive: strictTruth must be true');

@@ -1,5 +1,5 @@
 {
-  "_about": "ICP for the *recipient* of the outbound (the buyer Daniel at Truelink is targeting), not the sender. Truelink is a fictional fraud-scoring / KYC API; its buyers are VPs of Risk and Heads of Compliance at payments fintechs and neobanks.",
+  "_about": "ICP for the *recipient* of the outbound (the buyer Daniel at Truelink is targeting), not the sender. Truelink is a fictional fraud-scoring / KYC API; its buyers are VPs of Risk and Heads of Compliance at payments fintechs and neobanks. Proof points and assets are illustrative: replace them with your own real results and files, described without naming the customer.",
   "industry": "Fintech (payments, identity, fraud, KYC/AML, regtech)",
   "sizeRange": "200-2000 employees",
   "personas": [
@@ -24,6 +24,12 @@
         "VP Fraud",
         "Head of Trust and Safety",
         "Director Risk Operations"
+      ],
+      "proofPoints": [
+        "A UK card issuer ran each fraud-rule change in shadow mode for two weeks first; approval rates held flat and chargebacks fell by a third over the quarter"
+      ],
+      "availableAssets": [
+        "one-page checklist for shadow-testing a fraud-rule change"
       ]
     },
     {
@@ -47,6 +53,12 @@
         "Director KYC Operations",
         "Director BSA/AML",
         "VP Regulatory Operations"
+      ],
+      "proofPoints": [
+        "A European neobank ran document checks only when the first vendor's score was borderline; onboarding abandonment fell from 21% to 9%"
+      ],
+      "availableAssets": [
+        "audit-trail template that ties each onboarding decision to the vendor result behind it"
       ]
     }
   ]
