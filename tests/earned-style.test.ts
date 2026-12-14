@@ -412,4 +412,22 @@ describe('review follow-ups', () => {
     expect(query.checks.questionCount).toBe(1);
     expect(query.checks.bodySentenceCount).toBe(plain.checks.bodySentenceCount);
   });
+
+  it('treats conditional advice as advice, and a past-tense peer story as proof', () => {
+    const withLine = (line: string) =>
+      runTouch({
+        ...SHORT,
+        strictTruth: true,
+        body: SHORT.body.replace(
+          'Worth a look before you staff the extra shift?',
+          `${line}\n\nWorth a look before you staff the extra shift?`,
+        ),
+      });
+    const advice = withLine(
+      'If a team started staging film before the line stopped, changeovers could be shorter.',
+    );
+    expect(rules(advice)).not.toContain('unsourcedProofClaim');
+    const story = withLine('A team started staging film before the line stopped, and changeovers dropped.');
+    expect(rules(story)).toContain('unsourcedProofClaim');
+  });
 });

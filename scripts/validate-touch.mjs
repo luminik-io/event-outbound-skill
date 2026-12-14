@@ -336,8 +336,18 @@ const PEER_NOUNS =
   '(?:team|teams|maker|makers|company|companies|bank|banks|lender|insurer|retailer|brand|manufacturer|processor|fintech|startup|org|orgs|organization|customer|customers|client|clients|peer|peers|group|firm|carrier|hospital|agency|operator|operators|plant|exhibitor|exhibitors|sponsor|vendor)';
 const OUTCOME_VERBS =
   '(?:cut|cuts|dropped|drops|reduced|went\\s+from|raised|lifted|saved|doubled|halved|shrank|caught|stopped|hit|booked|shipped|had\\s+the\\s+same|did\\s+the\\s+same|started|switched|moved|replaced|kept)';
+// Conditional advice ("If a team started staging film early, changeovers could
+// be shorter.") states no peer result, so it needs no proof point.
+const isHypotheticalSentence = (sentence) =>
+  /^(?:if|suppose|imagine|say)\b/i.test(sentence.trim()) &&
+  /\b(?:could|would|might|may|can|should)\b/i.test(sentence);
 const findProofClaimPhrasing = (text) =>
-  patternHits(text, [
+  patternHits(
+    String(text || '')
+      .split(/\n|(?<=[.!?])\s+/)
+      .filter((sentence) => !isHypotheticalSentence(sentence))
+      .join('\n'),
+    [
     {
       regex: /\b(?:using|used by|worked with|helped|seen|customer|customers|client|clients)\b[^.!?]{0,120}\b(?:compared to|instead of|cut|reduced|lifted|increased|saved|caught|shipped|booked|hit|kept|killed)\b/i,
     },
@@ -356,7 +366,8 @@ const findProofClaimPhrasing = (text) =>
     {
       regex: /\b(?:dropped|fell|went|cut|rose|grew|shrank)\s+(?:from\s+\S+\s+(?:\S+\s+)?)?to\s+[\d£$€]/i,
     },
-  ]);
+  ],
+  );
 const findForcedEventPhrasing = (text, eventName, eventLocation) => {
   const aliases = eventAliases(eventName).map(escapeRegex).join('|');
   const patterns = [

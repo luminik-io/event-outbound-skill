@@ -29,6 +29,7 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - Sign-offs accept any first name: Unicode letters, apostrophes, initials and hyphens (`- José`, `- O'Neil`, `- AJ`).
 - The one question must end the last content line; copy after it fails `askNotLast`. A `?` inside a link query string is not a question, and dots or `?` inside a link do not end sentences.
 - `namedCustomerProof` also catches a single named customer followed by a result, and skips pronouns, metric nouns and lone plurals.
+- `unsourcedProofClaim` skips conditional advice ("If a team started staging film early, changeovers could be shorter."); a past-tense peer story still needs `proofPoints`.
 - `unsourcedEventPresence` also covers present-tense attendance ("I'm at the expo all week") and coffee or hello asks.
 - `quality_flag: "rules_violated"` is set after the retry loop, so a failed draft kept from an early attempt is flagged even when later attempts throw.
 - The adapters read the key from the variable named by the provider's `apiKeyEnv` and pass it to the SDK client, so a replacement models file can use another variable.
