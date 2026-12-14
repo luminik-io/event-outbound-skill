@@ -395,4 +395,21 @@ describe('review follow-ups', () => {
       expect(rules(attending), line).not.toContain('unsourcedEventPresence');
     }
   });
+
+  it('does not read a query string in a supplied link as a question', () => {
+    const withLink = (url: string) =>
+      runTouch({
+        ...SHORT,
+        body: SHORT.body.replace(
+          'Worth a look before you staff the extra shift?',
+          `The changeover checklist is at ${url}\n\nWorth a look before you staff the extra shift?`,
+        ),
+      });
+    const plain = withLink('https://example.com/checklist');
+    const query = withLink('https://example.com/checklist?source=expo&step=2');
+    expect(plain.errors).toEqual([]);
+    expect(query.errors).toEqual([]);
+    expect(query.checks.questionCount).toBe(1);
+    expect(query.checks.bodySentenceCount).toBe(plain.checks.bodySentenceCount);
+  });
 });

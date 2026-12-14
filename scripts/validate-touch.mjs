@@ -162,6 +162,8 @@ const countSentences = (s) => {
 
     const next = text[index + 1];
     if (next >= '0' && next <= '9') continue;
+    // Inside a token such as a link ("example.com/a?b=1"), not a sentence end.
+    if (next && /[A-Za-z/=&_%-]/.test(next) && /[A-Za-z0-9/]/.test(text[index - 1] || '')) continue;
 
     count += 1;
     while (index + 1 < text.length && '.!?'.includes(text[index + 1])) {
@@ -649,7 +651,14 @@ const findReadabilityProblems = (contentLines, spec) => {
   }
   return result;
 };
-const analyzeAsk = (contentLines) => {
+// A "?" inside a link ("checklist?source=expo") is a query delimiter, not a
+// question. A "?" that ends the link token still counts.
+const maskUrlQueries = (line) =>
+  String(line || '').replace(/\b(?:https?:\/\/|www\.)\S+/gi, (url) =>
+    url.replace(/\?(?=[^\s"'”’)\]])/g, '&'),
+  );
+const analyzeAsk = (rawLines) => {
+  const contentLines = rawLines.map(maskUrlQueries);
   const questionCount = (contentLines.join('\n').match(/\?/g) || []).length;
   const lastLine = contentLines[contentLines.length - 1] || '';
   const earlier = contentLines.slice(0, -1).join('\n');

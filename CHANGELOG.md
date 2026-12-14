@@ -27,7 +27,7 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - The first email in a mixed sequence is briefed as a first touch even after a LinkedIn note.
 - The bundled adapters send effort and structured output and never send `temperature`. Claude Sonnet and Opus requests enable server-side refusal fallback.
 - Sign-offs accept any first name: Unicode letters, apostrophes, initials and hyphens (`- José`, `- O'Neil`, `- AJ`).
-- The one question must end the last content line; copy after it fails `askNotLast`.
+- The one question must end the last content line; copy after it fails `askNotLast`. A `?` inside a link query string is not a question, and dots or `?` inside a link do not end sentences.
 - `namedCustomerProof` also catches a single named customer followed by a result, and skips pronouns, metric nouns and lone plurals.
 - `unsourcedEventPresence` also covers present-tense attendance ("I'm at the expo all week") and coffee or hello asks.
 - `quality_flag: "rules_violated"` is set after the retry loop, so a failed draft kept from an early attempt is flagged even when later attempts throw.
