@@ -230,7 +230,7 @@
   },
   "observed_signal_regexes": [
     "\\b(?:said|mentioned|posted|wrote|shared|told)\\b[^.!?\\n]{0,60}\\b(?:on|in|at|during)\\s+(?:your|the|a|last\\s+\\w+'?s?)\\s+(?:webinar|podcast|panel|post|talk|session|keynote|interview|blog|earnings\\s+call|livestream)",
-    "\\b(?:saw|noticed|read|spotted)\\s+(?:your|that\\s+you|you|\\{\\{company\\}\\})\\b",
+    "\\b(?:saw|noticed|read|spotted)\\s+(?:(?:your|that\\s+you|you)\\b|\\{\\{company\\}\\})",
     "\\byou(?:'re|\\s+are)\\s+(?:hiring|adding|opening|launching|rolling\\s+out)\\b|(?:\\b(?:your|you)\\b|\\{\\{company\\}\\})[^.!?\\n]{0,40}\\b(?:is|are)\\s+hiring\\b",
     "(?:\\b(?:your|you)\\b|\\{\\{company\\}\\})[^.!?\\n]{0,40}\\b(?:posted|listed|opened|advertised|hiring\\s+for)\\b[^.!?\\n]{0,40}\\b(?:roles?|jobs?|positions?|openings?|reqs?|listings?|vacanc(?:y|ies)|headcount)\\b"
   ],

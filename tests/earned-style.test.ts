@@ -455,6 +455,18 @@ describe('review follow-ups', () => {
     ).toContain('unsourcedTriggerClaim');
   });
 
+  it('treats a noticed claim about {{company}} as a trigger that needs a source', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      strictTruth: true,
+      body: SHORT.body.replace(
+        'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+        'I noticed {{company}} opened a new Leeds line last month.',
+      ),
+    });
+    expect(rules(parsed)).toContain('unsourcedTriggerClaim');
+  });
+
   it('reads process nouns as common nouns and keeps real names failing', () => {
     const proofLine = (line: string, proofPoints: string[]) =>
       runTouch({
