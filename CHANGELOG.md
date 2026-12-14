@@ -14,7 +14,7 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - `src/llm`: Claude and OpenAI adapters behind the existing `TouchGenerator` type, plus an optional small-model `TouchJudge`. Defaults live in `config/models.json` (drafting `claude-sonnet-5-5` / `gpt-6.2-sol`, judging `claude-haiku-5-5` / `gpt-6-luna`, quality tier `claude-opus-5-5` / `gpt-6.3-astra`) and are overridden with `EVENT_OUTBOUND_*` env vars. Keys come from the variable each provider's `apiKeyEnv` names (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` by default).
 - Four fixture-driven dry-run sequences in `tests/fixtures/sample-sequences.ts`, run end to end through `generateSequence()` in CI without an API key.
 - `scripts/run-example.ts --rerun [--judge]` regenerates an example with the configured model.
-- Strict mode treats hiring and job-listing claims ("your team posted two analyst roles") as triggers, and each trigger sentence must match a supplied `observedSignals` entry of the same kind with shared content words. Unsupported sentences are listed in `checks.ungroundedSignalClaims`.
+- Strict mode treats hiring and job-listing claims ("your team posted two analyst roles") as triggers, and each trigger sentence must match a supplied `observedSignals` entry of the same kind with shared content words. Unsupported sentences are listed in `checks.ungroundedSignalClaims`. A trigger inside a conditional ("If you're hiring operators, ...", or "When your team is hiring, ... can ...") is a situation trigger and needs no signal.
 - `check:showcase` re-runs `validate-artifact.mjs` on the positive showcase case, so a rule change that breaks a checked-in fixture fails CI.
 
 ### Changed
@@ -28,7 +28,7 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - The bundled adapters send effort and structured output and never send `temperature`. Claude Sonnet and Opus requests enable server-side refusal fallback.
 - Sign-offs accept any first name: Unicode letters, apostrophes, initials and hyphens (`- José`, `- O'Neil`, `- AJ`).
 - The one question must end the last content line; copy after it fails `askNotLast`. A `?` inside a link query string is not a question, and dots or `?` inside a link do not end sentences.
-- `namedCustomerProof` also catches a single named customer followed by a result, and skips pronouns, metric nouns and lone plurals.
+- `namedCustomerProof` also catches a single named customer followed by a result ("Nestle cut ..."). It skips pronouns, lone plurals, process and metric nouns ("Staging cut ...", "Automation cut ..."), and words the copy or proof points also use in lowercase; names with an inner capital, digit or `&` (PayPal, 3M, H&M) still count.
 - `unsourcedProofClaim` skips conditional advice ("If a team started staging film early, changeovers could be shorter."); a past-tense peer story still needs `proofPoints`.
 - `unsourcedEventPresence` also covers present-tense attendance ("I'm at the expo all week") and coffee or hello asks.
 - `quality_flag: "rules_violated"` is set after the retry loop, so a failed draft kept from an early attempt is flagged even when later attempts throw.

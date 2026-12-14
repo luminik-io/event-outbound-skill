@@ -226,7 +226,7 @@
       "Waste",
       "Yield"
     ],
-    "_non_name_source": "Capitalized words that open a sentence without naming anyone (pronouns, determiners, common metric nouns). A lone capitalized plural such as \"Chargebacks dropped\" is also read as a common noun. Anything else followed by a result verb (\"Nestle cut changeovers to 35 minutes\") is a named customer."
+    "_non_name_source": "Capitalized words that open a sentence without naming anyone (pronouns, determiners, common metric nouns). For a lone opener followed by a result verb, the validator also skips plurals (\"Chargebacks dropped\"), process nouns ending in -ing, -tion, -ment and similar (\"Staging cut\", \"Automation cut\"), and words the copy or proof points also use in lowercase. Names with an inner capital, digit or & (PayPal, 3M, H&M) always count, and anything else followed by a result verb (\"Nestle cut changeovers to 35 minutes\") is a named customer."
   },
   "observed_signal_regexes": [
     "\\b(?:said|mentioned|posted|wrote|shared|told)\\b[^.!?\\n]{0,60}\\b(?:on|in|at|during)\\s+(?:your|the|a|last\\s+\\w+'?s?)\\s+(?:webinar|podcast|panel|post|talk|session|keynote|interview|blog|earnings\\s+call|livestream)",
@@ -234,7 +234,7 @@
     "\\byou(?:'re|\\s+are)\\s+(?:hiring|adding|opening|launching|rolling\\s+out)\\b|\\b(?:is|are)\\s+hiring\\b",
     "\\b(?:posted|listed|opened|advertised|hiring\\s+for)\\b[^.!?\\n]{0,40}\\b(?:roles?|jobs?|positions?|openings?|reqs?|listings?|vacanc(?:y|ies)|headcount)\\b"
   ],
-  "_observed_signal_source": "In strict mode, a trigger that claims something the buyer or their team said, posted or is doing (a webinar remark, a post, a hire or job listing) needs a supplied observedSignals entry that supports it: the same kind of source (a webinar claim needs a webinar signal, a hiring claim needs a hiring signal) and at least two shared content words. A non-empty but unrelated observedSignals list does not clear the claim.",
+  "_observed_signal_source": "In strict mode, a trigger that claims something the buyer or their team said, posted or is doing (a webinar remark, a post, a hire or job listing) needs a supplied observedSignals entry that supports it: the same kind of source (a webinar claim needs a webinar signal, a hiring claim needs a hiring signal) and at least two shared content words. A non-empty but unrelated observedSignals list does not clear the claim. A trigger inside a conditional (\"If you're hiring ...\", or \"When your team is hiring ...\" with could/can/would) is a situation trigger and is not checked.",
   "event_presence_regex": "\\b(?:we['’]ll\\s+both\\s+be|we\\s+will\\s+both\\s+be|i['’]ll\\s+be\\s+(?:at|there|in\\s+town)|i\\s+will\\s+be\\s+(?:at|there|in\\s+town)|we['’]ll\\s+be\\s+at|i['’]m\\s+(?:at|heading\\s+to|going\\s+to|in\\s+town\\s+for)|i\\s+am\\s+(?:at|heading\\s+to|going\\s+to|in\\s+town\\s+for)|we['’]re\\s+(?:both\\s+)?(?:at|heading\\s+to|going\\s+to)|we\\s+are\\s+(?:both\\s+)?(?:at|heading\\s+to|going\\s+to)|see\\s+you\\s+(?:at|there)|worth\\s+(?:a\\s+)?(?:quick\\s+)?(?:coffee|hello|hi|drink|catch[\\s-]?up)|say\\s+(?:hello|hi)|meet\\s+(?:up\\s+)?(?:there|in\\s+person|on\\s+site)|stop\\s+by|swing\\s+by|at\\s+(?:our|the)\\s+booth)\\b",
   "_event_presence_source": "In strict mode, a meetup or presence line (\"We'll both be at ...\", \"I'm at Northgate all week\", \"Worth a coffee there?\", \"Worth a hello after it?\") needs senderAttending: true.",
   "strict_context_rules": {

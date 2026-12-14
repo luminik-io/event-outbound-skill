@@ -430,4 +430,57 @@ describe('review follow-ups', () => {
     const story = withLine('A team started staging film before the line stopped, and changeovers dropped.');
     expect(rules(story)).toContain('unsourcedProofClaim');
   });
+
+  it('treats a conditional situation as a situation trigger, and a stated hire as a claim', () => {
+    const opener = (line: string) =>
+      runTouch({
+        ...SHORT,
+        strictTruth: true,
+        body: SHORT.body.replace(
+          'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+          line,
+        ),
+      });
+    for (const line of [
+      "If you're hiring operators to cover 90-minute changeovers, staging film before the line stops could save that shift.",
+      'When your team is hiring for changeovers, staging film before the line stops can save that shift.',
+    ]) {
+      expect(rules(opener(line)), line).not.toContain('unsourcedTriggerClaim');
+    }
+    expect(
+      rules(opener("You're hiring operators to cover 90-minute changeovers on the Leeds line.")),
+    ).toContain('unsourcedTriggerClaim');
+    expect(
+      rules(opener('When Ines said on your webinar that changeovers take 90 minutes, the shift cost stood out.')),
+    ).toContain('unsourcedTriggerClaim');
+  });
+
+  it('reads process nouns as common nouns and keeps real names failing', () => {
+    const proofLine = (line: string, proofPoints: string[]) =>
+      runTouch({
+        ...SHORT,
+        strictTruth: true,
+        proofPoints,
+        body: SHORT.body.replace(
+          'Worth a look before you staff the extra shift?',
+          `${line}\n\nWorth a look before you staff the extra shift?`,
+        ),
+      });
+    for (const [line, source] of [
+      [
+        'Staging cut changeovers to 35 minutes without adding a weekend shift.',
+        'Staging cut changeovers to 35 minutes without adding a weekend shift',
+      ],
+      ['Automation cut changeovers to 35 minutes at a snack plant.', 'Automation cut changeovers to 35 minutes at a snack plant'],
+      ['Prep cut changeovers to 35 minutes.', 'prep work before the stop cut changeovers to 35 minutes'],
+    ]) {
+      expect(rules(proofLine(line, [source])), line).not.toContain('namedCustomerProof');
+    }
+    for (const name of ['Nestle', 'PayPal', 'Klarna']) {
+      const line = `${name} cut changeovers to 35 minutes.`;
+      expect(rules(proofLine(line, [`${name} cut changeovers to 35 minutes`])), line).toContain(
+        'namedCustomerProof',
+      );
+    }
+  });
 });

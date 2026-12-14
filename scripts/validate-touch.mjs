@@ -762,8 +762,16 @@ const findSubjectSpecificity = (s, ctx) => {
   }
   return Array.from(hits);
 };
-const findNamedCustomerProof = (text, spec, eventName) => {
+// Process and metric nouns ("Staging", "Automation", "Shrinkage") open
+// sentences without naming anyone.
+const COMMON_NOUN_SUFFIX = /(?:ing|tion|sion|ment|ance|ence|ity|ness|ism|age|ure|ery)$/;
+const findNamedCustomerProof = (text, spec, eventName, sourceText = '') => {
   if (!spec?.named_customer_regex) return [];
+  // A word that also appears in lowercase in the copy or the supplied sources
+  // ("staging film") is a common noun, not a customer name.
+  const lowercaseWords = new Set(
+    `${text}\n${sourceText}`.match(/(?<![\p{L}])[a-z][a-z-]+/gu) || [],
+  );
   const eventWords = new Set(lower(eventName).split(/[\s,]+/).filter(Boolean));
   const regex = new RegExp(spec.named_customer_regex);
   const nonNames = new Set(spec.non_name_words || []);
@@ -776,7 +784,21 @@ const findNamedCustomerProof = (text, spec, eventName) => {
     );
     // A lone sentence-opening plural ("Chargebacks dropped 40%") is a common noun.
     const loneOpener = /^\S+\s+\S+$/.test(match[0].trim()) && names.length === 1;
-    if (loneOpener && /^[A-Z][a-z]*[^s\W]s$/.test(names[0])) continue;
+    if (loneOpener) {
+      const word = names[0];
+      // A name shows itself with an inner capital, a digit or "&" (PayPal, 3M,
+      // H&M). Without one, lone plurals, process nouns and words the copy also
+      // uses in lowercase are common nouns.
+      const nameShaped = /[A-Z0-9&]/.test(word.slice(1));
+      if (
+        !nameShaped &&
+        (/^[A-Z][a-z]*[^s\W]s$/.test(word) ||
+          COMMON_NOUN_SUFFIX.test(word) ||
+          lowercaseWords.has(word.toLowerCase()))
+      ) {
+        continue;
+      }
+    }
     if (names.length > 0 || /using\s+us/i.test(match[0])) hits.add(match[0]);
   }
   return Array.from(hits);
@@ -792,6 +814,32 @@ const SIGNAL_GENERIC_STEMS = new Set(
     'week', 'year', 'last', 'your', 'both', 'yours', 'company',
   ].map((t) => t.slice(0, 5)),
 );
+// A trigger inside a conditional ("If you're hiring operators, ...") is a
+// situation trigger, not a claim about the buyer. "When" and "once" count as
+// conditional only alongside a modal, since "When Ines said on your webinar
+// that ..." is a claim.
+const CONDITIONAL_LEAD = /\b(?:if|unless|assuming|in\s+case|whether|suppose|imagine)\b[^,;:]*$/i;
+const TEMPORAL_LEAD = /\b(?:when|whenever|once)\b[^,;:]*$/i;
+const MODAL = /\b(?:could|would|might|may|can|should|will)\b/i;
+const isFactualTriggerMatch = (sentence, index) => {
+  const lead = sentence.slice(0, index);
+  if (CONDITIONAL_LEAD.test(lead)) return false;
+  if (TEMPORAL_LEAD.test(lead) && MODAL.test(sentence)) return false;
+  return true;
+};
+const factualTriggerSentences = (text, patterns) =>
+  String(text || '')
+    .split(/\n|(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) =>
+      patterns.some((pattern) => {
+        const global = new RegExp(pattern.regex.source, 'gi');
+        for (const match of sentence.matchAll(global)) {
+          if (isFactualTriggerMatch(sentence, match.index)) return true;
+        }
+        return false;
+      }),
+    );
 const findUngroundedSignalClaims = (text, patterns, signals, kinds = {}) => {
   const kindRegexes = Object.entries(kinds || {}).map(([kind, source]) => [
     kind,
@@ -800,9 +848,7 @@ const findUngroundedSignalClaims = (text, patterns, signals, kinds = {}) => {
   const signalText = signals.join('\n');
   const signalStems = new Set(stemTokens(signalText));
   const ungrounded = [];
-  for (const raw of String(text || '').split(/\n|(?<=[.!?])\s+/)) {
-    const sentence = raw.trim();
-    if (!sentence || !patterns.some((p) => p.regex.test(sentence))) continue;
+  for (const sentence of factualTriggerSentences(text, patterns)) {
     const kindsInClaim = kindRegexes.filter(([, re]) => re.test(sentence));
     const kindMissing = kindsInClaim.some(([, re]) => !re.test(signalText));
     const claimStems = Array.from(new Set(stemTokens(sentence))).filter(
@@ -1132,7 +1178,12 @@ if (forcedEventPhrasingHits.length > 0) {
 }
 
 // Peer proof: anonymous only. Never name a customer.
-const namedCustomerHits = findNamedCustomerProof(content, rules.peer_proof_rules, touch.eventName);
+const namedCustomerHits = findNamedCustomerProof(
+  content,
+  rules.peer_proof_rules,
+  touch.eventName,
+  (Array.isArray(touch.proofPoints) ? touch.proofPoints : []).join('\n'),
+);
 if (namedCustomerHits.length > 0) {
   errors.push({
     rule: 'namedCustomerProof',
@@ -1195,7 +1246,10 @@ if (strictContext && proofClaimHits.length > 0 && proofPoints.length === 0) {
 const observedSignalPatterns = (rules.observed_signal_regexes || []).map((source) => ({
   regex: new RegExp(source, 'i'),
 }));
-const observedSignalHits = patternHits(body, observedSignalPatterns);
+const observedSignalHits = patternHits(
+  factualTriggerSentences(body, observedSignalPatterns).join('\n'),
+  observedSignalPatterns,
+);
 const ungroundedSignalClaims =
   observedSignals.length > 0
     ? findUngroundedSignalClaims(
