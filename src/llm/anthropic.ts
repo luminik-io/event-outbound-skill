@@ -6,9 +6,9 @@ import { TOUCH_SCHEMA, JUDGE_SCHEMA } from './schemas.js';
 type AnthropicClient = Pick<Anthropic, 'beta'>;
 
 // Loaded lazily so the package stays usable without the optional SDK.
-export async function defaultAnthropicClient(): Promise<AnthropicClient> {
+export async function defaultAnthropicClient(apiKey?: string): Promise<AnthropicClient> {
   const mod = await import('@anthropic-ai/sdk');
-  return new mod.default();
+  return new mod.default(apiKey ? { apiKey } : {});
 }
 
 export class ModelRefusalError extends Error {
@@ -50,8 +50,9 @@ export async function callAnthropicJson(
   user: string,
   schema: Record<string, unknown>,
   client?: AnthropicClient,
+  apiKey?: string,
 ): Promise<string> {
-  const api = client ?? (await defaultAnthropicClient());
+  const api = client ?? (await defaultAnthropicClient(apiKey));
   const response = await api.beta.messages.create(
     buildAnthropicRequest(resolved, system, user, schema),
   );

@@ -552,8 +552,11 @@ export async function generateSequence(
           `Validation failed for ${brief.label} (attempt ${attempt}):`,
           errors.map((e) => e.rule).join(', '),
         );
-        if (attempt === maxAttempts) builtTouch.quality_flag = 'rules_violated';
       }
+
+      // Flag after the loop so a failed draft kept from an early attempt is
+      // still flagged when later attempts throw instead of returning copy.
+      if (finalTouch?.validation_errors?.length) finalTouch.quality_flag = 'rules_violated';
 
       if (finalTouch) {
         outreachSequence.touches.push(finalTouch);

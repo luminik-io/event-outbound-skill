@@ -554,10 +554,10 @@ const painAngleMatchesBody = (angle, bodyText) => {
 
 // --- Style helpers (opener, sign-off, lines, ask, subject, peer proof) -----
 
-const SIGNOFF_REGEX = new RegExp(
-  rules.signoff_rules?.signoff_regex ||
-    '^-\\s?(?:\\{\\{sender_first_name\\}\\}|[A-Z][a-z]+(?:-[A-Z][a-z]+)?)$',
-);
+// Unicode-aware so senders such as "- José", "- O'Neil" or "- AJ" pass.
+const SIGNOFF_REGEX = rules.signoff_rules?.signoff_regex
+  ? new RegExp(rules.signoff_rules.signoff_regex, rules.signoff_rules.signoff_regex_flags ?? 'u')
+  : /^-\s?(?:\{\{sender_first_name\}\}|\p{Lu}[\p{L}\p{M}'’.]*(?:[-\s]\p{Lu}[\p{L}\p{M}'’.]*)?)$/u;
 const splitBody = (text) => {
   const allLines = String(text || '')
     .split(/\r?\n/)
@@ -653,7 +653,9 @@ const analyzeAsk = (contentLines) => {
   const questionCount = (contentLines.join('\n').match(/\?/g) || []).length;
   const lastLine = contentLines[contentLines.length - 1] || '';
   const earlier = contentLines.slice(0, -1).join('\n');
-  const askIsLast = questionCount === 0 || (!earlier.includes('?') && lastLine.includes('?'));
+  // The question must close the last content line: "Worth a look? It ships today." fails.
+  const askIsLast =
+    questionCount === 0 || (!earlier.includes('?') && /\?["'”’)\]]*$/.test(lastLine));
   const lastSentences = sentencesOf(lastLine);
   const askSentence = lastSentences.find((s) => s.includes('?')) || '';
   return {
@@ -744,16 +746,53 @@ const findNamedCustomerProof = (text, spec, eventName) => {
   if (!spec?.named_customer_regex) return [];
   const eventWords = new Set(lower(eventName).split(/[\s,]+/).filter(Boolean));
   const regex = new RegExp(spec.named_customer_regex);
+  const nonNames = new Set(spec.non_name_words || []);
   const hits = new Set();
   for (const sentence of String(text || '').split(/\n|(?<=[.!?])\s+/)) {
     const match = sentence.trim().match(regex);
     if (!match?.[0]) continue;
     const names = (match[0].match(/[A-Z][\w&.-]+/g) || []).filter(
-      (name) => !eventWords.has(lower(name)),
+      (name) => !eventWords.has(lower(name)) && !nonNames.has(name),
     );
+    // A lone sentence-opening plural ("Chargebacks dropped 40%") is a common noun.
+    const loneOpener = /^\S+\s+\S+$/.test(match[0].trim()) && names.length === 1;
+    if (loneOpener && /^[A-Z][a-z]*[^s\W]s$/.test(names[0])) continue;
     if (names.length > 0 || /using\s+us/i.test(match[0])) hits.add(match[0]);
   }
   return Array.from(hits);
+};
+
+// A trigger claim is supported only when a supplied signal is the same kind of
+// source (a webinar claim needs a webinar signal) and shares at least two
+// content words with it. A non-empty but unrelated signal list does not count.
+const SIGNAL_GENERIC_STEMS = new Set(
+  [
+    'said', 'mentioned', 'posted', 'wrote', 'shared', 'told', 'noticed', 'spotted',
+    'hiring', 'adding', 'opening', 'launching', 'rolling', 'team', 'teams', 'month',
+    'week', 'year', 'last', 'your', 'both', 'yours', 'company',
+  ].map((t) => t.slice(0, 5)),
+);
+const findUngroundedSignalClaims = (text, patterns, signals, kinds = {}) => {
+  const kindRegexes = Object.entries(kinds || {}).map(([kind, source]) => [
+    kind,
+    new RegExp(source, 'i'),
+  ]);
+  const signalText = signals.join('\n');
+  const signalStems = new Set(stemTokens(signalText));
+  const ungrounded = [];
+  for (const raw of String(text || '').split(/\n|(?<=[.!?])\s+/)) {
+    const sentence = raw.trim();
+    if (!sentence || !patterns.some((p) => p.regex.test(sentence))) continue;
+    const kindsInClaim = kindRegexes.filter(([, re]) => re.test(sentence));
+    const kindMissing = kindsInClaim.some(([, re]) => !re.test(signalText));
+    const claimStems = Array.from(new Set(stemTokens(sentence))).filter(
+      (stem) => !SIGNAL_GENERIC_STEMS.has(stem),
+    );
+    const shared = claimStems.filter((stem) => signalStems.has(stem)).length;
+    const needed = Math.min(2, claimStems.length);
+    if (kindMissing || shared < needed) ungrounded.push(sentence);
+  }
+  return ungrounded;
 };
 
 // --- Validate --------------------------------------------------------------
@@ -1133,16 +1172,32 @@ if (strictContext && proofClaimHits.length > 0 && proofPoints.length === 0) {
   });
 }
 
-const observedSignalHits = patternHits(
-  body,
-  (rules.observed_signal_regexes || []).map((source) => ({ regex: new RegExp(source, 'i') })),
-);
+const observedSignalPatterns = (rules.observed_signal_regexes || []).map((source) => ({
+  regex: new RegExp(source, 'i'),
+}));
+const observedSignalHits = patternHits(body, observedSignalPatterns);
+const ungroundedSignalClaims =
+  observedSignals.length > 0
+    ? findUngroundedSignalClaims(
+        body,
+        observedSignalPatterns,
+        observedSignals,
+        rules.observed_signal_source_kinds,
+      )
+    : [];
 if (strictContext && observedSignalHits.length > 0 && observedSignals.length === 0) {
   errors.push({
     rule: 'unsourcedTriggerClaim',
     message:
       'Body claims something they said, posted or are doing, but no observedSignals were supplied. Use a real signal or a plain situation trigger.',
     offendingValue: observedSignalHits.join(', '),
+  });
+} else if (strictContext && ungroundedSignalClaims.length > 0) {
+  errors.push({
+    rule: 'unsourcedTriggerClaim',
+    message:
+      'Body claims something they said, posted or are doing that none of the supplied observedSignals supports. Quote only what a signal says, from the same kind of source.',
+    offendingValue: ungroundedSignalClaims.map((c) => c.slice(0, 100)).join(' / '),
   });
 }
 
@@ -1367,6 +1422,7 @@ const checks = {
   proofClaimHits,
   namedCustomerHits,
   observedSignalHits,
+  ungroundedSignalClaims,
   eventPresenceHits,
   previewSellerHits,
   previewEventHits,

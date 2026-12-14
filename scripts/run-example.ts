@@ -7,7 +7,8 @@
 // If sequencer-output.json already exists in the example dir, the generator
 // step is skipped and only the markdown rendering re-runs. Pass `--rerun` to
 // regenerate with the configured model (config/models.json, env overrides;
-// needs ANTHROPIC_API_KEY or OPENAI_API_KEY). Pass `--judge` to add the small
+// needs the key variable named by apiKeyEnv, ANTHROPIC_API_KEY or OPENAI_API_KEY
+// by default). Pass `--judge` to add the small
 // tone-review model. Pass `--explain` to expand per-touch
 // validation details (banned phrases caught, cliche categories tripped, full
 // `checks` object) inline below each touch.
@@ -25,7 +26,7 @@ import type {
   OutreachTouch,
 } from '../src/types/index.js';
 import { generateSequence } from '../src/agents/sequencer.js';
-import { createTouchGenerator, createTouchJudge } from '../src/llm/index.js';
+import { createTouchGenerator, createTouchJudge, resolveApiKey } from '../src/llm/index.js';
 
 async function readJson<T>(dir: string, file: string): Promise<T> {
   const raw = await readFile(join(dir, file), 'utf-8');
@@ -245,10 +246,11 @@ async function main() {
     out = await readJson<SequencerOutput>(exampleDir, 'sequencer-output.json');
   } else {
     const generator = createTouchGenerator();
-    const keyEnv = generator.resolved.apiKeyEnv;
-    if (!process.env[keyEnv]) {
+    const { provider } = generator.resolved;
+    if (!resolveApiKey(generator.resolved)) {
+      // Name the provider and config field, never the key or its variable.
       console.error(
-        `No cached ${jsonPath} and ${keyEnv} is not set. Claude Code and Codex run this skill with the active session and need no key. For headless runs set ${keyEnv} (or EVENT_OUTBOUND_PROVIDER) and pass --rerun.`,
+        `No cached ${jsonPath} and no API key is set for ${provider}. Claude Code and Codex run this skill with the active session and need no key. For headless runs export the variable named by providers.${provider}.apiKeyEnv in config/models.json (or switch EVENT_OUTBOUND_PROVIDER) and pass --rerun.`,
       );
       process.exit(1);
     }

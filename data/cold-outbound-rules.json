@@ -103,7 +103,7 @@
     "required_for_channels": [
       "email"
     ],
-    "signoff_regex": "^-\\s?(?:\\{\\{sender_first_name\\}\\}|[A-Z][a-z]+(?:-[A-Z][a-z]+)?)$",
+    "signoff_regex": "^-\\s?(?:\\{\\{sender_first_name\\}\\}|\\p{Lu}[\\p{L}\\p{M}'’.]*(?:[-\\s]\\p{Lu}[\\p{L}\\p{M}'’.]*)?)$",
     "banned_closings": [
       "best regards",
       "kind regards",
@@ -120,7 +120,8 @@
       "all the best",
       "yours truly"
     ],
-    "_source": "Sign \"- Name\" on the last line: the sender first name or {{sender_first_name}}. No title block, no company line, no \"Best regards\"."
+    "_source": "Sign \"- Name\" on the last line: the sender first name or {{sender_first_name}}. Any script works (\"- José\", \"- O'Neil\", \"- AJ\", \"- Jean-Luc\"). No title block, no company line, no \"Best regards\".",
+    "signoff_regex_flags": "u"
   },
   "ask_rules": {
     "max_questions": 1,
@@ -134,18 +135,108 @@
     "_source": "One soft ask (\"Worth a coffee there?\", \"Worth a look?\") as the last line before the sign-off, or no ask at all when the note stands on its own (a useful observation, a list, a heads-up). Never a meeting grab, a time slot, or a stack of questions."
   },
   "peer_proof_rules": {
-    "named_customer_regex": "\\b(?:[Cc]ustomers?|[Cc]lients?|[Tt]eams?|[Cc]ompanies)\\s+(?:like|such\\s+as|including)\\s+[A-Z][\\w&.-]+|\\b(?:[Oo]ur\\s+)?(?:[Ww]ork|[Ww]orked|[Pp]artner)\\s+with\\s+[A-Z][\\w&.-]+|\\b[A-Z][\\w&.-]+(?:\\s+(?:and|&)\\s+[A-Z][\\w&.-]+)?\\s+(?:is|are)\\s+using\\s+us\\b|^(?:[A-Z][\\w&.-]+(?:\\s+[A-Z][\\w&.-]+)?)\\s+(?:and|&)\\s+[A-Z][\\w&.-]+\\s+(?:cut|dropped|reduced|went|raised|lifted|saved|doubled|halved|moved|caught|stopped|hit|booked|shipped)\\b",
+    "named_customer_regex": "\\b(?:[Cc]ustomers?|[Cc]lients?|[Tt]eams?|[Cc]ompanies)\\s+(?:like|such\\s+as|including)\\s+[A-Z][\\w&.-]+|\\b(?:[Oo]ur\\s+)?(?:[Ww]ork|[Ww]orked|[Pp]artner)\\s+with\\s+[A-Z][\\w&.-]+|\\b[A-Z][\\w&.-]+(?:\\s+(?:and|&)\\s+[A-Z][\\w&.-]+)?\\s+(?:is|are)\\s+using\\s+us\\b|^(?:[A-Z][\\w&.-]+(?:\\s+[A-Z][\\w&.-]+)?)(?:\\s+(?:and|&)\\s+[A-Z][\\w&.-]+)?\\s+(?:cut|dropped|reduced|went|raised|lifted|saved|doubled|halved|moved|caught|stopped|hit|booked|shipped)\\b",
     "anonymous_example": "A fintech team at Money20/20 last year had the same problem.",
-    "_source": "Peer proof stays anonymous (\"a snack maker in Ohio\", \"a fintech team at Money20/20 last year\") and comes from supplied proofPoints. Never name a customer, and never present an invented specific as a fact."
+    "_source": "Peer proof stays anonymous (\"a snack maker in Ohio\", \"a fintech team at Money20/20 last year\") and comes from supplied proofPoints. Never name a customer, and never present an invented specific as a fact.",
+    "non_name_words": [
+      "A",
+      "All",
+      "Another",
+      "Any",
+      "Both",
+      "But",
+      "Each",
+      "Every",
+      "Everyone",
+      "Everybody",
+      "Few",
+      "He",
+      "Her",
+      "His",
+      "I",
+      "It",
+      "Its",
+      "Last",
+      "Many",
+      "Most",
+      "Next",
+      "No",
+      "Nobody",
+      "None",
+      "Nothing",
+      "One",
+      "Other",
+      "Others",
+      "Our",
+      "She",
+      "So",
+      "Some",
+      "Somebody",
+      "Someone",
+      "Something",
+      "That",
+      "The",
+      "Their",
+      "Then",
+      "These",
+      "They",
+      "This",
+      "Those",
+      "We",
+      "What",
+      "Which",
+      "Who",
+      "You",
+      "Your",
+      "Accuracy",
+      "Approval",
+      "Backlog",
+      "Churn",
+      "Conversion",
+      "Cost",
+      "Downtime",
+      "Exposure",
+      "Fraud",
+      "Fulfilment",
+      "Fulfillment",
+      "Headcount",
+      "Inventory",
+      "Latency",
+      "Loss",
+      "Margin",
+      "Onboarding",
+      "Output",
+      "Pipeline",
+      "Precision",
+      "Production",
+      "Quality",
+      "Recall",
+      "Revenue",
+      "Review",
+      "Risk",
+      "Scrap",
+      "Shrink",
+      "Spend",
+      "Throughput",
+      "Traffic",
+      "Turnover",
+      "Uptime",
+      "Usage",
+      "Volume",
+      "Waste",
+      "Yield"
+    ],
+    "_non_name_source": "Capitalized words that open a sentence without naming anyone (pronouns, determiners, common metric nouns). A lone capitalized plural such as \"Chargebacks dropped\" is also read as a common noun. Anything else followed by a result verb (\"Nestle cut changeovers to 35 minutes\") is a named customer."
   },
   "observed_signal_regexes": [
     "\\b(?:said|mentioned|posted|wrote|shared|told)\\b[^.!?\\n]{0,60}\\b(?:on|in|at|during)\\s+(?:your|the|a|last\\s+\\w+'?s?)\\s+(?:webinar|podcast|panel|post|talk|session|keynote|interview|blog|earnings\\s+call|livestream)",
     "\\b(?:saw|noticed|read|spotted)\\s+(?:your|that\\s+you|you|\\{\\{company\\}\\})\\b",
-    "\\byou(?:'re|\\s+are)\\s+(?:hiring|adding|opening|launching|rolling\\s+out)\\b"
+    "\\byou(?:'re|\\s+are)\\s+(?:hiring|adding|opening|launching|rolling\\s+out)\\b|\\b(?:is|are)\\s+hiring\\b",
+    "\\b(?:posted|listed|opened|advertised|hiring\\s+for)\\b[^.!?\\n]{0,40}\\b(?:roles?|jobs?|positions?|openings?|reqs?|listings?|vacanc(?:y|ies)|headcount)\\b"
   ],
-  "_observed_signal_source": "In strict mode, a trigger that claims something the buyer or their team said, posted or is doing (a webinar remark, a post, a hire) needs a supplied observedSignals entry. Never invent the trigger.",
-  "event_presence_regex": "\\b(?:we'll\\s+both\\s+be|we\\s+will\\s+both\\s+be|i'll\\s+be\\s+at|i\\s+will\\s+be\\s+at|we'll\\s+be\\s+at|see\\s+you\\s+at|worth\\s+(?:a\\s+)?coffee|stop\\s+by|swing\\s+by|at\\s+(?:our|the)\\s+booth)\\b",
-  "_event_presence_source": "In strict mode, a meetup line (\"We'll both be at ...\", \"Worth a coffee there?\") needs senderAttending: true.",
+  "_observed_signal_source": "In strict mode, a trigger that claims something the buyer or their team said, posted or is doing (a webinar remark, a post, a hire or job listing) needs a supplied observedSignals entry that supports it: the same kind of source (a webinar claim needs a webinar signal, a hiring claim needs a hiring signal) and at least two shared content words. A non-empty but unrelated observedSignals list does not clear the claim.",
+  "event_presence_regex": "\\b(?:we['’]ll\\s+both\\s+be|we\\s+will\\s+both\\s+be|i['’]ll\\s+be\\s+(?:at|there|in\\s+town)|i\\s+will\\s+be\\s+(?:at|there|in\\s+town)|we['’]ll\\s+be\\s+at|i['’]m\\s+(?:at|heading\\s+to|going\\s+to|in\\s+town\\s+for)|i\\s+am\\s+(?:at|heading\\s+to|going\\s+to|in\\s+town\\s+for)|we['’]re\\s+(?:both\\s+)?(?:at|heading\\s+to|going\\s+to)|we\\s+are\\s+(?:both\\s+)?(?:at|heading\\s+to|going\\s+to)|see\\s+you\\s+(?:at|there)|worth\\s+(?:a\\s+)?(?:quick\\s+)?(?:coffee|hello|hi|drink|catch[\\s-]?up)|say\\s+(?:hello|hi)|meet\\s+(?:up\\s+)?(?:there|in\\s+person|on\\s+site)|stop\\s+by|swing\\s+by|at\\s+(?:our|the)\\s+booth)\\b",
+  "_event_presence_source": "In strict mode, a meetup or presence line (\"We'll both be at ...\", \"I'm at Northgate all week\", \"Worth a coffee there?\", \"Worth a hello after it?\") needs senderAttending: true.",
   "strict_context_rules": {
     "apollo_merge_fields": {
       "applies_to": [
@@ -633,5 +724,15 @@
       "at the end of the day"
     ]
   },
-  "_llm_cliche_blocklist_source": "data/llm-cliche-blocklist.md"
+  "_llm_cliche_blocklist_source": "data/llm-cliche-blocklist.md",
+  "observed_signal_source_kinds": {
+    "webinar": "\\bwebinars?\\b",
+    "podcast": "\\bpodcasts?\\b",
+    "talk": "\\b(?:panels?|talks?|sessions?|keynotes?|presentations?)\\b",
+    "post": "\\b(?:posts?|blog|article|newsletter)\\b",
+    "interview": "\\binterviews?\\b",
+    "earnings_call": "\\bearnings\\s+calls?\\b",
+    "livestream": "\\blivestreams?\\b",
+    "hiring": "\\b(?:hiring|hires?|roles?|jobs?|positions?|openings?|listings?|reqs?|vacanc(?:y|ies)|headcount)\\b"
+  }
 }

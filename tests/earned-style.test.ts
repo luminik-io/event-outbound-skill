@@ -282,3 +282,117 @@ describe('peer proof', () => {
     expect(rules(parsed)).toContain('unsourcedProofClaim');
   });
 });
+
+describe('review follow-ups', () => {
+  it('accepts sender names in any script and with apostrophes or initials', () => {
+    for (const name of ['José', 'François', "O'Neil", 'AJ', 'Jean-Luc', 'Zoë']) {
+      const parsed = runTouch({ ...SHORT, body: SHORT.body.replace('- Megan', `- ${name}`) });
+      expect(parsed.errors, name).toEqual([]);
+      expect(parsed.checks.signoff, name).toBe(`- ${name}`);
+    }
+  });
+
+  it('rejects copy that follows the ask on the last line', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      body: SHORT.body.replace(
+        'Worth a look before you staff the extra shift?',
+        'Worth a look? Your team can use it today.',
+      ),
+    });
+    expect(rules(parsed)).toContain('askNotLast');
+  });
+
+  it('flags a single named customer followed by a result', () => {
+    const parsed = runTouch({
+      ...SHORT,
+      body: body(
+        '{{first_name}},',
+        'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+        'Nestle cut changeovers to 35 minutes by staging film before the line stopped.',
+        'Worth a look before you staff the extra shift?',
+        '- Megan',
+      ),
+    });
+    expect(rules(parsed)).toContain('namedCustomerProof');
+  });
+
+  it('does not read sentence-opening pronouns or metric nouns as customer names', () => {
+    for (const line of [
+      'Changeovers dropped to 35 minutes once film was staged early.',
+      'Downtime dropped by a third once film was staged early.',
+      'They cut changeovers to 35 minutes by staging film early.',
+    ]) {
+      const parsed = runTouch({
+        ...SHORT,
+        body: body(
+          '{{first_name}},',
+          'Changeovers on your Leeds line take 90 minutes, and a weekend shift is the usual fix when demand climbs.',
+          line,
+          'Worth a look before you staff the extra shift?',
+          '- Megan',
+        ),
+      });
+      expect(rules(parsed), line).not.toContain('namedCustomerProof');
+    }
+  });
+
+  const HIRING = {
+    subject: 'chargeback reviews @ {{company}}',
+    body: body(
+      '{{first_name}},',
+      'Your fraud team posted two analyst roles last month, both for manual chargeback review.',
+      'Most of that queue is low-value disputes that rarely change the outcome.',
+      'Worth a look before you fill the roles?',
+      '- Maya',
+    ),
+    channel: 'email',
+    touch_type: 'cold_email_first_touch',
+    cta_type: 'ask_for_interest',
+    eventName: 'Money20/20 Europe 2026',
+    personaPriorities: ['chargeback review capacity'],
+    personaPainPoints: ['manual chargeback review queue'],
+    strictTruth: true,
+  };
+
+  it('treats a job-listing claim as a trigger that needs a source', () => {
+    expect(rules(runTouch(HIRING))).toContain('unsourcedTriggerClaim');
+    const sourced = runTouch({
+      ...HIRING,
+      observedSignals: ['fraud team posted two analyst roles last month for manual chargeback review'],
+    });
+    expect(sourced.errors).toEqual([]);
+  });
+
+  it('does not let unrelated research clear an invented claim', () => {
+    const parsed = runTouch({
+      ...HIRING,
+      body: HIRING.body.replace(
+        'Your fraud team posted two analyst roles last month, both for manual chargeback review.',
+        'You said on your webinar last month that manual review is eating your margins.',
+      ),
+      observedSignals: ['fraud team posted two analyst roles last month for manual chargeback review'],
+    });
+    expect(rules(parsed)).toContain('unsourcedTriggerClaim');
+    expect(parsed.checks.ungroundedSignalClaims).toHaveLength(1);
+  });
+
+  it('treats present-tense attendance and a hello ask as a meetup line', () => {
+    for (const line of ["I'm at Northgate all week. Worth a hello after it?", 'Worth a hello at the expo?']) {
+      const parsed = runTouch({
+        ...SHORT,
+        strictTruth: true,
+        senderAttending: false,
+        body: SHORT.body.replace('Worth a look before you staff the extra shift?', line),
+      });
+      expect(rules(parsed), line).toContain('unsourcedEventPresence');
+      const attending = runTouch({
+        ...SHORT,
+        strictTruth: true,
+        senderAttending: true,
+        body: SHORT.body.replace('Worth a look before you staff the extra shift?', line),
+      });
+      expect(rules(attending), line).not.toContain('unsourcedEventPresence');
+    }
+  });
+});

@@ -80,6 +80,27 @@ describe('dry-run sample sequences (fixture model, no API key)', () => {
     expect(first.validation_errors).toBeUndefined();
   });
 
+  it('flags a kept failing draft when the later attempts throw', async () => {
+    const scenario = SAMPLE_SCENARIOS[2];
+    let calls = 0;
+    const generator: TouchGenerator = async (args) => {
+      calls += 1;
+      if (calls === 1) return { ...scenario.touches[1], subject: 'Re: quick question' };
+      if (calls <= 3) throw new Error('model unavailable');
+      return fixtureGenerator(scenario)(args);
+    };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = await generateSequence(scenario.event, scenario.icp, scenario.params, generator);
+    warn.mockRestore();
+    error.mockRestore();
+    const [first, ...rest] = out.sequencesByPersona.it_service_desk_director.touches;
+    expect(first.subject).toBe('Re: quick question');
+    expect(first.validation_errors?.map((e) => e.rule)).toContain('subjectFakeReply');
+    expect(first.quality_flag).toBe('rules_violated');
+    for (const touch of rest) expect(touch.quality_flag).toBeUndefined();
+  });
+
   it('runs the optional judge after the validator and retries on a failing verdict', async () => {
     const scenario = SAMPLE_SCENARIOS[2];
     let judged = 0;

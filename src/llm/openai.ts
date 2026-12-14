@@ -6,9 +6,9 @@ import { ModelRefusalError } from './anthropic.js';
 type OpenAIClient = Pick<OpenAI, 'responses'>;
 
 // Loaded lazily so the package stays usable without the optional SDK.
-export async function defaultOpenAIClient(): Promise<OpenAIClient> {
+export async function defaultOpenAIClient(apiKey?: string): Promise<OpenAIClient> {
   const mod = await import('openai');
-  return new mod.default();
+  return new mod.default(apiKey ? { apiKey } : {});
 }
 
 export function buildOpenAIRequest(
@@ -38,8 +38,9 @@ export async function callOpenAIJson(
   schemaName: string,
   schema: Record<string, unknown>,
   client?: OpenAIClient,
+  apiKey?: string,
 ): Promise<string> {
-  const api = client ?? (await defaultOpenAIClient());
+  const api = client ?? (await defaultOpenAIClient(apiKey));
   const response = await api.responses.create(
     buildOpenAIRequest(resolved, system, user, schemaName, schema),
   );

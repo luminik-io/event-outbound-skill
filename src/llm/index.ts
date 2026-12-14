@@ -48,6 +48,15 @@ export type AdapterOptions = {
 
 const schema = (value: unknown) => value as Record<string, unknown>;
 
+/** The API key from the env variable named by the resolved provider's apiKeyEnv. */
+export function resolveApiKey(
+  resolved: Pick<ResolvedModel, 'apiKeyEnv'>,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  const value = env[resolved.apiKeyEnv]?.trim();
+  return value ? value : undefined;
+}
+
 async function callJson(
   resolved: ResolvedModel,
   system: string,
@@ -56,13 +65,24 @@ async function callJson(
   jsonSchema: Record<string, unknown>,
   options: AdapterOptions,
 ): Promise<string> {
+  // Read the key from the variable config/models.json names (apiKeyEnv), so a
+  // replacement config that uses another variable authenticates with it.
+  const apiKey = resolveApiKey(resolved, options.env);
   if (resolved.provider === 'anthropic') {
-    return callAnthropicJson(resolved, system, user, jsonSchema, options.anthropicClient);
+    return callAnthropicJson(resolved, system, user, jsonSchema, options.anthropicClient, apiKey);
   }
-  return callOpenAIJson(resolved, system, user, schemaName, jsonSchema, options.openaiClient);
+  return callOpenAIJson(
+    resolved,
+    system,
+    user,
+    schemaName,
+    jsonSchema,
+    options.openaiClient,
+    apiKey,
+  );
 }
 
-/** Drafting model (default: a mid model). Reads keys from the provider env var. */
+/** Drafting model (default: a mid model). Reads the key from the configured apiKeyEnv variable. */
 export function createTouchGenerator(options: AdapterOptions = {}): TouchGenerator & {
   resolved: ResolvedModel;
 } {
