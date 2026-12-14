@@ -10,7 +10,7 @@ Claude Code, Claude Cowork, and Codex. Free, MIT, open source.
 [![License: MIT](https://img.shields.io/badge/license-MIT-f63e8c.svg)](LICENSE)
 [![Claude plugin](https://img.shields.io/badge/Claude-plugin-1e1e1e.svg)](https://claude.com/docs/plugins/overview)
 [![Codex plugin](https://img.shields.io/badge/Codex-plugin-111111.svg)](https://developers.openai.com/codex)
-[![Tests](https://img.shields.io/badge/tests-141%20pass-2ea043.svg)](#run-the-tests)
+[![Tests](https://img.shields.io/badge/tests-199%20pass-2ea043.svg)](#run-the-tests)
 [![Made by Luminik](https://img.shields.io/badge/made%20by-Luminik-f63e8c.svg)](https://www.luminik.io)
 
 [**Install**](#install) · [**What it does**](#what-it-does) · [**Worked examples**](#worked-examples) · [**Validation rules**](#validation-rules) · [**Why use this**](#why-use-this-over-alternatives) · [**Credits**](#credits)
@@ -23,7 +23,7 @@ Claude Code, Claude Cowork, and Codex. Free, MIT, open source.
 
 > **Built on 20,000+ personalized touches across 50+ B2B events that sourced $6M+ in pipeline.** Distilled from four years of fintech IDV and cybersecurity outbound run by hand.
 
-The skill turns event, ICP, sender identity, proof, real campaign assets, and cadence constraints into a full multi-touch sequence per persona, pre-event, day-of, post-event. Every touch is validated before it lands: subject ≤ 4 words, buyer-first inbox preview, channel-specific body length, no buzzwords, illumination question on first touch, direct CTA, no permission-to-send gating, no invented assets, no unsourced proof, and no recycled pain angles across steps. Failed touches retry up to 3× with validator feedback. If they still fail, the skill stops and writes a QA report instead of shipping unchecked copy.
+The skill turns event, ICP, sender identity, proof, real campaign assets, and cadence constraints into a full multi-touch sequence per persona, pre-event, day-of, post-event. Every touch is written to one bar: a note from a helpful member of the reader's own team. It opens with "Name,", talks about their situation, gives them something useful, asks softly or not at all, and signs off "- Name". The validator checks it before it lands: short specific subjects with no fake "Re:", short phone-readable lines, one soft ask or none, no meeting grabs, anonymous peer proof only, no permission-to-send gating, no invented triggers, assets or proof, and no recycled pain angles across steps. Failed touches retry up to 3× with validator feedback. If they still fail, the skill stops and writes a QA report instead of shipping unchecked copy.
 
 ## Install
 
@@ -73,22 +73,25 @@ Every cold-email generator claims "proven frameworks." This one validates every 
 
 | Layer | What it checks |
 |---|---|
-| **Subject** | All lowercase, ≤ 4 words, no colons, no digits, no buzzwords |
+| **Subject** | 1-6 words, at most 48 characters, lowercase-ish, specific to their event or situation (`changeovers @ {{company}}`), no clickbait, no fake `Re:`/`Fwd:`, no buzzwords |
 | **Inbox preview** | First-touch and post-connect DM openers must be buyer-first: no seller pronouns in the first 18 words, no event-first opener |
-| **Body length** | Channel-specific: cold email 50–100 words / 3–5 sentences, LinkedIn connect 18–35 words ≤ 200 chars, day-of nudge 30–60 words, post-event 40–90 words |
-| **Structure** | 4T pattern: Trigger → Think (illumination question) → Third-party validation → Talk? (direct CTA) |
-| **Pronoun ratio** | "you/your" must outnumber "we/our" |
+| **Body length** | Channel-specific: cold email 30-110 words, LinkedIn connect 8-40 words and at most 200 chars, day-of nudge 12-60 words, post-event 20-90 words (opener and sign-off excluded) |
+| **Phone readability** | One thought per line, at most 32 words per line and 30 words per sentence, at least 3 lines once a note passes 45 words |
+| **Shape** | The gold example: "{{first_name}}," on its own line, their situation, something useful (anonymous peer result, list, heads-up, real asset), a soft ask or none, "- Name" |
+| **Pronoun ratio** | "we/our" may not outnumber "you/your" |
 | **No em-dashes, exclamation marks, or emoji** | Hard-rejected |
-| **CTA clarity** | Every touch must close with a clear lean-back question. Connection requests need an explicit connection ask like "Open to connecting?" |
-| **Event ask posture** | When sender event presence is real, one touch should include a natural event-route ask. When presence is unknown, meetup and coffee CTAs are blocked |
-| **CTA ranking** | `make_offer` > `ask_for_interest` > `ask_for_problem` > `ask_for_meeting` (CTA-type reply-rate deltas from the Gong / 30MPC / Outbound Squad 85M-email report) |
+| **Ask** | Optional. At most one question, and it ends the last line, short and soft ("Worth a look?"). Pure-value notes with no ask pass. Meeting grabs (time slots, "15 minutes", calls, booking links) are rejected |
+| **Sign-off** | Emails end "- Name", with the sender's first name in any script ("- José", "- O'Neil", "- AJ") or `{{sender_first_name}}`. "Best regards", title blocks and company lines are rejected |
+| **Event ask posture** | A meetup or presence line ("We'll both be at ...", "I'm at the expo all week", "Worth a coffee there?", "Worth a hello after it?") needs `senderAttending: true`. When presence is unknown, those lines are blocked |
+| **CTA types** | `make_offer`, `ask_for_interest`, or `none` (CTA-type reply-rate deltas from the Gong / 30MPC / Outbound Squad 85M-email report favour offers over meeting asks) |
 | **Cadence structure** | User-configurable touch count, 4-day minimum gap by default, date-aware planning so steps do not land in the past |
 | **Angle diversity** | Every touch carries `pain_angle` metadata; the sequence validator rejects repeated pain, repeated angle labels, repeated pain-anchor phrases, and high-overlap pain vocabulary across email and LinkedIn |
 | **Artifact gate** | Final JSON must include summary, event dates, `send_date`, `offset_days`, snake_case `pain_angle`, `checks`, and empty `validation_errors`; final markdown is scanned for banned surface phrasing |
 | **Cliche blocklist** | Ten categories, 195 phrases. See [*Validation rules*](#validation-rules) below |
 | **No sequence mechanics** | Follow-ups cannot open by announcing the outreach thread; each step has to stand on its own buyer-relevant angle |
 | **Specificity** | Every touch must reference a concrete persona priority, pain, or event signal, with no population-shape generalizations, forced event phrasing, or location-pasted CTAs |
-| **Strict truth** | In `strictTruth` mode, asset promises require `availableAssets`, proof claims require `proofPoints`, and Apollo-ready `{{first_name}}` / `{{company}}` fields are required |
+| **Peer proof** | Peers are described, never named ("a fintech team at Money20/20 last year"). Named-customer proof is rejected, including a single name followed by a result ("Acme cut changeovers to 35 minutes") |
+| **Strict truth** | In `strictTruth` mode, asset promises require `availableAssets`, peer results require `proofPoints`, meetup lines require `senderAttending`, and Apollo-ready `{{first_name}}` / `{{company}}` fields are required. Quoted triggers and hiring or job-listing claims need an `observedSignals` entry that supports them: the same kind of source (a webinar claim needs a webinar signal) and shared content words, so unrelated research does not clear an invented claim |
 
 ## What it does
 
@@ -97,45 +100,60 @@ You hand the skill five things:
 1. **Event**, name, dates, agenda, speakers, exhibitor list.
 2. **ICP**, industry, size range, website, and one or more buyer personas with concrete priorities and pain points (vague aspirations like "build the brand" or "scale the team" fail the specificity check).
 3. **Buyer research**, buyer job, current workaround, hidden risk, likely objections, and customer-language pain.
-4. **Truth sources**, proof points and assets the sender can truthfully attach or link, including lead magnets, tools, calculators, checklists, reports, templates, or event-specific prep materials.
+4. **Truth sources**, peer results the sender can stand behind, things the buyer or their team actually said or did (`observedSignals`), and assets the sender can truthfully attach or link, including lead magnets, tools, calculators, checklists, reports, templates, or event-specific prep materials.
 5. **Sequence params**, lead time in weeks (1–8, default 4), channels (email, LinkedIn, or both), optional touch count, minimum gap days, event dates, today's date, sending identity.
 
 If proof or assets are missing, the skill asks for them before drafting. If the user explicitly proceeds without them, strict mode writes around the gap instead of inventing matrices, briefs, peer teams, or before/after numbers.
 
-If the sender is confirmed to attend, sponsor, host, or have real availability at the event, the skill aims for one natural event-specific ask, for example a coffee or short conversation at the event. If attendance or availability is unknown, it avoids meetup CTAs and says why.
+If the sender is confirmed to attend, sponsor, host, or have real availability at the event, the skill aims for one natural meetup line, for example "We'll both be at Northgate Packaging Expo on the 12th. Worth a coffee there?". If attendance or availability is unknown, it avoids meetup lines and says why.
 
 It returns an Outbound Research Brief plus a full sequence per persona. Six touches for a four-week email-only run by default, configurable when the user wants more or fewer steps. The cadence planner enforces at least four days between adjacent touches, infers the event start from structured or human-readable dates, and uses the runtime's local date when `today` is not supplied.
 
 ## What the output looks like
 
-A single validator-clean touch from the checked-in Claude showcase. This run was strict no-invention mode: no approved proof, no approved assets, and unknown sender attendance.
+The bar every touch is measured against:
 
 ```
-Touch 2 · T-4d · email cold
+Subject: changeovers @ {{company}}
 
-Subject: evidence pack
+{{first_name}},
 
-{{first_name}}, audit evidence at {{company}} can become a scavenger hunt
-when the auth log, rail trace, and case notes live in different systems. How
-quickly can your team reconstruct why a payment moved after authentication
-changed? If that evidence pack still takes manual stitching across instant
-rails and cards, is the gap worth looking into?
+Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up.
 
-channel: email · offset: -4d · type: cold_email_followup_2 · cta: ask_for_interest · words: 55 · pain_angle: evidence pack latency
+A snack maker in Ohio had the same problem last year. They started staging film and labels before the line stopped, and changeovers dropped to 35 minutes without the extra shift.
+
+Their two-page changeover checklist is attached.
+
+We'll both be at Northgate Packaging Expo on the 12th. Worth a coffee there?
+
+- Megan
 ```
 
-Apollo-ready merge-field syntax. The opening sentence names a specific evidence-chain pain, not a population-shape generalization. The CTA is a clean buyer-timing question. Because no approved assets or sender logistics were supplied, the touch avoids attachments, proof claims, and meetup language.
+Line one is their situation in their own words, and what it costs. The peer is described and never named. The checklist is useful even with no reply. The ask is one soft line, earned by everything above it, and it is allowed only because the sender confirmed they are attending. In strict mode the validator checks the webinar remark, the peer result, the checklist and the meetup against `observedSignals`, `proofPoints`, `availableAssets` and `senderAttending`.
+
+A no-ask follow-up passes too:
+
+```
+Subject: dispute rules @ {{company}}
+
+{{first_name}},
+
+One thing that came up after those auto-accept rules went live: disputes under 25 euros were most of the volume and almost none of the losses.
+
+That split is worth checking in your own queue before the next hiring round.
+
+- Maya
+```
 
 ## Worked examples
 
 | Example | ICP | Personas | Lead time | Status |
 |---|---|---|---|---|
-| [`examples/black-hat-usa-2026/`](examples/black-hat-usa-2026/) | Cybersecurity (mid-market SaaS buyer) | Director of Security Engineering + VP Security | 4 weeks | Pre-rendered, validator-clean |
-| [`examples/money2020-europe-2026/`](examples/money2020-europe-2026/) | Fintech (payments + neobank buyer) | VP Risk and Fraud + Head of Compliance / KYC Operations | 4 weeks | Pre-rendered, validator-clean |
+| [`tests/fixtures/sample-sequences.ts`](tests/fixtures/sample-sequences.ts) | Packaging, payments, insurance IT, health IT | Four sequences in the gold-example style | 3-4 weeks | Dry-run fixtures, every touch passes the current validator |
+| [`examples/black-hat-usa-2026/`](examples/black-hat-usa-2026/) | Cybersecurity (mid-market SaaS buyer) | Director of Security Engineering + VP Security | 4 weeks | Current style, sender not attending (no meetup lines). Hand-written touches run through `generateSequence()` and the validator; `sequencer-output.json` + `final_sequence.md` |
+| [`examples/money2020-europe-2026/`](examples/money2020-europe-2026/) | Fintech (payments + neobank buyer) | VP Risk and Fraud + Head of Compliance / KYC Operations | 4 weeks | Current style, sender attending (one meetup line per persona). Hand-written touches run through `generateSequence()` and the validator; `sequencer-output.json` + `final_sequence.md` |
 | [`examples/singapore-fintech-festival-2026/`](examples/singapore-fintech-festival-2026/) | Fintech IDV | (input fixtures) | (n/a) | Regenerate inside Claude with no API key |
-| [`examples/claude-showcase/`](examples/claude-showcase/) | Real Claude runs | Positive + guardrail cases | Mixed | Checked-in outputs with deterministic showcase checks |
-
-Every shipped sequence is hand-verified against the full validator stack: zero hits across the ten cliche categories, channel-length compliance, illumination-question coverage, pronoun ratio in favour of the reader.
+| [`examples/claude-showcase/`](examples/claude-showcase/) | Claude runs | Positive + guardrail cases | Mixed | Positive case revised by hand to the current style; `check:showcase` re-validates it with the current rules |
 
 ## Quickstart
 
@@ -196,15 +214,15 @@ CODEX_SMOKE_AUTH_FILE="$HOME/.codex/auth.json" npm run check:codex-install -- --
 npm test -- --run
 ```
 
-141 tests across 7 files (cliche-validator unit tests, strict context checks, date-aware timeline computations, installed-skill timeline CLI, sequence-level pain-angle validation, source-grounded craft evals, persona analyser, event scraper, end-to-end evals). Vitest, ~6 seconds cold.
+220 tests across 11 files (earned-style validator rules, cliche-validator unit tests, strict context checks, date-aware timeline computations, installed-skill timeline CLI, sequence-level pain-angle validation, model config and provider adapters with mocked clients and API-key wiring, fixture-driven dry-run sequences, source-grounded craft evals, persona analyser, event scraper, end-to-end evals). No API key needed.
 
-The repo also includes real Claude-generated showcase outputs:
+The repo also includes Claude showcase outputs:
 
 ```bash
 npm run check:showcase
 ```
 
-This deterministic check reads [`examples/claude-showcase/`](examples/claude-showcase/), verifies cadence dates, validator-clean touches, strict no-invention output, and guardrail behavior for thin input, impossible cadence, and wrong-persona prompts. It does not call Claude, so it is safe for CI.
+This deterministic check reads [`examples/claude-showcase/`](examples/claude-showcase/), re-runs `validate-artifact.mjs` on the positive case (which re-validates every touch with the current rules), and verifies cadence dates, strict no-invention output, and guardrail behavior for thin input, impossible cadence, and wrong-persona prompts. It does not call Claude, so it is safe for CI.
 
 To validate pain-angle diversity for a full generated sequence:
 
@@ -248,7 +266,34 @@ Use `--command` for the authenticated Claude Code command on your machine. Run a
 
 ### Headless / batch generation (optional)
 
-If you want to generate sequences outside an interactive client (CI, scheduled cron, batch backfill), `src/agents/sequencer.ts` exposes `generateSequence()` with a required injectable `TouchGenerator`. Bring your own LLM adapter. Interactive use in Claude or Codex needs no separate model API key, and the repo ships no default external-model dependency.
+If you want to generate sequences outside an interactive client (CI, scheduled cron, batch backfill), `src/agents/sequencer.ts` exposes `generateSequence()` with a required `TouchGenerator`. Interactive use in Claude or Codex needs no separate model API key.
+
+`src/llm` ships adapters for Claude and OpenAI. The SDKs are optional peer dependencies, so install only the one you use (`npm i @anthropic-ai/sdk` or `npm i openai`).
+
+```ts
+import { generateSequence } from './src/agents/sequencer.js';
+import { createTouchGenerator, createTouchJudge } from './src/llm/index.js';
+
+const out = await generateSequence(event, icp, params, createTouchGenerator(), {
+  judge: createTouchJudge(), // optional small-model tone review
+});
+```
+
+Every draft goes through the same `scripts/validate-touch.mjs` the installed skill uses, and failed drafts retry with the failing rules in the prompt. Models are configured in [`config/models.json`](config/models.json) and overridden with env. Each provider's key is read from the variable its `apiKeyEnv` names (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY` by default) and passed to that SDK client. Keep keys in the environment, never in files.
+
+| Setting | Env | Claude default | OpenAI default |
+|---|---|---|---|
+| Provider | `EVENT_OUTBOUND_PROVIDER` | `anthropic` | `openai` |
+| Drafting model | `EVENT_OUTBOUND_DRAFT_MODEL` | `claude-sonnet-5-5` | `gpt-6.2-sol` |
+| Judge model | `EVENT_OUTBOUND_JUDGE_MODEL` | `claude-haiku-5-5` | `gpt-6-luna` |
+| Quality tier (`quality`) | either model env | `claude-opus-5-5` | `gpt-6.3-astra` |
+| Effort | `EVENT_OUTBOUND_DRAFT_EFFORT`, `EVENT_OUTBOUND_JUDGE_EFFORT` | `medium`, `low` | `medium`, `low` |
+| Models file | `EVENT_OUTBOUND_MODELS_CONFIG` | `config/models.json` | `config/models.json` |
+| Server-side fallback | `EVENT_OUTBOUND_SERVER_SIDE_FALLBACK=0` turns it off | on for Sonnet and Opus | (none) |
+
+Claude Sonnet and Opus requests turn on server-side refusal fallback (`fallbacks: "default"`); set `EVENT_OUTBOUND_SERVER_SIDE_FALLBACK=0` to turn it off. Sampling parameters such as `temperature` are not sent, since current Claude and OpenAI reasoning models reject them.
+
+`npx tsx scripts/run-example.ts <example-dir> --rerun [--judge]` regenerates an example with the configured model. Without `--rerun` it re-renders `final_sequence.md` from the checked-in `sequencer-output.json` and needs no key. A touch that still fails after every retry, including one kept from an early attempt when later attempts error, carries `quality_flag: "rules_violated"`.
 
 ## Parameters
 
@@ -258,8 +303,8 @@ Full TypeScript types in `src/types/index.ts`. The short version:
 |---|---|---|
 | `EventContext` | `name`, `dates`, optional `startDate`, optional `endDate`, `location`, `agendaTitles` | Speaker + exhibitor lists improve specificity but are optional |
 | `CompanyICP` | `industry`, `sizeRange`, `personas[]` | Optional `website`, `productSummary`, `proofPoints`, and `availableAssets` improve strict-mode output |
-| `AttendeePersona` | `personaId`, `role`, `seniority`, `priorities[]`, `painPoints[]` | Optional `buyerJob`, `currentWorkaround`, `hiddenRisk`, `objections`, `proofPoints`, and `availableAssets` prevent generic copy |
-| `SequenceParams` | `leadTimeWeeks` (1–8), `channels`, optional `touchCount`, optional `minGapDays`, optional `today`, `sendingIdentity` | 4 weeks and 4-day gaps are the default |
+| `AttendeePersona` | `personaId`, `role`, `seniority`, `priorities[]`, `painPoints[]` | Optional `buyerJob`, `currentWorkaround`, `hiddenRisk`, `objections`, `proofPoints`, `availableAssets`, and `observedSignals` prevent generic copy |
+| `SequenceParams` | `leadTimeWeeks` (1-8), `channels`, optional `touchCount`, optional `minGapDays`, optional `today`, optional `senderAttending`, optional `strictTruth`, `sendingIdentity` | 4 weeks and 4-day gaps are the default; strict truth is on unless set to `false` |
 
 ## Output shape
 
@@ -329,7 +374,8 @@ Sources cited inline in [`data/llm-cliche-blocklist.md`](data/llm-cliche-blockli
 
 ```
 .
-├── src/                    Sequencer agent, validators, timeline, types
+├── src/                    Sequencer agent, model adapters (src/llm), timeline, types
+├── config/                 Model defaults for headless runs
 ├── data/                   Validator inputs: cliche blocklist, channel rules,
 │                           cold-email benchmarks, craft canon
 ├── examples/               Worked examples (Black Hat, Money20/20, Singapore Fintech)

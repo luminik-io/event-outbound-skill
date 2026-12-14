@@ -24,20 +24,20 @@ The output should read like a peer texting another peer at a coffee shop, not a 
   - `at your earliest convenience`
   - `please don'?t hesitate to`
   - `kindly`
-  - `regards` / `best regards` / `warmest regards` (sign-off — fine; opener — bad)
+  - `regards` / `best regards` / `warmest regards` / `thanks,` as a closing (the sign-off is "- Name" on the last line, see `signoff_rules`)
   - `further to my (last|previous)`
-  - any sentence starting with `Hi {{first_name}}, ` followed by a comma + clause longer than 8 words (signature corporate greeting cadence)
-- **Validator (heuristic):** median sentence length already capped at ≤12 words in `cold-outbound-craft.md` H-rules; tighten the **average** to ≤14 to catch "two short fragments balancing one bloated middle sentence."
+  - any `Hi`, `Hey`, `Hello` or `Dear` opener (the email opens with "{{first_name}}," on its own line, see `greeting_rules`)
+- **Validator (heuristic):** `readability_rules` keep each line phone-readable: at most 32 words and 2 sentences per line, at most 30 words per sentence, and at least 3 lines once a body passes 45 words. This catches "two short fragments balancing one bloated middle sentence" and the wall-of-text paragraph.
 - **Eval (LLM-judged):** for each touch, score 1-5 on the rubric *"would a peer text this verbatim to another peer at a coffee shop?"* Pass = 4+. Surface lower scores with the specific sentence flagged.
 - **Prompt:** add the line *"Read the email aloud before finalising. If it sounds like a slide, rewrite it as something you'd say."* Plus a 2-line good/bad example.
 
-### 2. Genuine, authentic, cost-of-inaction question
+### 2. Their situation and its cost, stated plainly
 
-The illumination question must:
-- Sound like real curiosity, not a gotcha
+The first line after the opener is about them: something they said, posted or are doing, and what it costs them (hiring, spend, delays). It replaces the old required "illumination question" (historical; no longer required). A question is optional. The situation line must:
 - Be tied to a concrete situation only this prospect lives in (not a generic "do you have X problem?")
-- Imply the cost of NOT answering — the reader feels the consequence of leaving the question unanswered, not just the abstract problem statement
-- Pass the "scratch-your-head" test (the cold-outbound canon's phrase): the reader should think *"I'm not sure what they mean — better keep reading"*
+- Name the cost of inaction in their own numbers: hours, hires, shifts, spend, a deadline
+- Come from a real signal. In strict mode a quoted or observed trigger needs a supplied `observedSignals` entry
+- Make the reader want the next line, which is the useful thing (an anonymous peer result, a short list, a heads-up, or an asset)
 
 **Common failures we want to flag:**
 
@@ -45,51 +45,52 @@ The illumination question must:
 |---|---|---|
 | Generic problem question | Could apply to anyone | *"Do you struggle with event ROI?"* |
 | Yes/no leading question | Betrays preferred answer | *"Wouldn't it be great to attribute pipeline more accurately?"* |
-| Surface-level observation | Anyone could ask it | *"How are you measuring event success?"* |
-| Cost-free question | No implicit consequence | *"Curious how you think about RSA?"* |
-| Insider-jargon question | Reads as marketer-coded, not peer-coded | *"How are you optimising your top-of-funnel velocity at RSA?"* |
+| Surface-level observation | Anyone could write it | *"How are you measuring event success?"* |
+| Cost-free line | No implicit consequence | *"Curious how you think about RSA?"* |
+| Insider-jargon line | Reads as marketer-coded, not peer-coded | *"How are you optimising your top-of-funnel velocity at RSA?"* |
+| Invented trigger | Presents a guess as a fact | *"Your CMO told the board events sourced nothing."* (no supplied signal) |
 
-**Compare to a permission-based cost-of-inaction question:**
+**Compare to a situation line that names the cost:**
 
-> *"How are you ensuring the $250K RSA budget line on the P&L doesn't look like it sourced $0 when the CMO asks before the board deck locks?"*
+> *"Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up."*
 
 This one passes because:
-- It names a specific dollar figure ($250K), a specific surface (the P&L line), a specific deadline (before the board deck locks), and a specific stakeholder (the CMO)
-- It implies the cost of inaction (the CMO will ask, the answer will be "nothing", that's a career-bad outcome)
-- It scratches the head (the reader thinks "wait, *would* my P&L line look like $0?")
-- It's neutral — the seller hasn't said what the answer should be
+- It names a specific source (the webinar, last month), a specific surface (the Leeds line), a specific number (90 minutes) and a specific cost (a weekend shift)
+- The cost of inaction is plain: more shifts, more spend, every week the changeovers stay slow
+- It asks nothing yet. The next line (an anonymous peer who fixed the same problem) earns the attention
+- It's neutral. The sender hasn't told them what to think
 
 **Encoding plan:**
 
-- **Validator (regex blocklist):** ban these surface-level question shells:
+- **Validator (regex blocklist):** if a question is present, ban these surface-level question shells:
   - `^do you (struggle|have|find|deal) (with|having)`
   - `^are you (struggling|finding|dealing) (with|having)`
   - `^how do you (think about|measure|approach) ` (when the next clause is generic)
   - `^wouldn'?t (it be )?(great|nice|easier) `
   - `^(curious|wondering) how you (think|approach|handle)` followed by a generic noun
-- **Validator (heuristic):** the question must contain at least ONE of: a specific dollar amount, a specific time-bound surface (board deck, Q3 review, Friday demo), a specific named stakeholder (CMO, head of comp, RevOps lead), or a specific named system (Salesforce, Apollo, the P&L). If none, flag.
-- **Eval (LLM-judged), 4 sub-scores per question:**
-  1. **Genuineness** (1-5): does it read as real curiosity or as gotcha-coded?
-  2. **Cost-of-inaction** (1-5): does the reader feel a consequence of leaving it unanswered?
+- **Validator (heuristic):** the situation line must contain at least ONE of: a specific number or dollar amount, a specific time-bound surface (board deck, Q3 review, the 12th), a specific named stakeholder (CMO, head of comp, RevOps lead), or a specific named system (Salesforce, Apollo, the P&L). If none, flag.
+- **Eval (LLM-judged), 4 sub-scores per situation line:**
+  1. **Genuineness** (1-5): does it read as real attention to them or as gotcha-coded?
+  2. **Cost-of-inaction** (1-5): does the reader feel what it costs to leave it alone?
   3. **Specificity** (1-5): is it tied to a situation only this prospect lives in?
-  4. **Scratch-the-head** (1-5): would the reader feel motivated to read the next sentence?
+  4. **Earned next line** (1-5): would the reader want to read the useful thing that follows?
   Pass = 4+ on all four.
-- **Prompt:** include 3 cost-of-inaction question exemplars and 3 surface-level fails with annotation.
+- **Prompt:** include the gold example plus 3 situation-line exemplars and 3 surface-level fails with annotation.
 
 ### 3. Strategic CTA placement (not every step has an offer)
 
-Today the skill validates that EACH touch has a CTA from the approved ranking. That over-applies. Real sequences have CTA *rhythm*: not every step asks for something. Some steps are just signal — a question, an observation, a small piece of context. The strongest sequences place offers and asks where the prospect's attention is highest, not on every touch.
+The ask is optional on every touch. Real sequences have CTA *rhythm*: not every step asks for something. Some steps are just signal: an observation, a short list, a heads-up, a small piece of context. When a touch does ask, it is one soft question on the last line before the "- Name" sign-off. The strongest sequences place asks where the prospect's attention is highest, and many touches carry no ask at all.
 
 **Per-step CTA strategy (default):**
 
 | Touch | Step | Strategy | Why |
 |---|---|---|---|
-| Touch 1 | Cold first email | Question + asset offer | Best chance to earn a click |
-| Touch 2 | LinkedIn connection request | Direct connection ask | The ask should be clear and tiny: "Open to connecting?" or "Worth connecting?" |
-| Touch 3 | Cold email follow-up | "Thoughts?" — rephrase the question, no new ask | Bump emails with no new ask outperform new pitches |
-| Touch 4 | LinkedIn nudge / day-of | Light observation + soft CTA, no offer | Reader is in event mode — short context wins |
-| Touch 5 | Post-event email | New angle + offer (if you have a specific recap to share) | Permission has been earned |
-| Touch 6 | Breakup email | Permission to close the loop, NO offer | Breakup language gets +89% reply rate when there's no new pitch |
+| Touch 1 | Cold first email | Their situation + peer result or asset, optional soft ask | Best chance to earn attention |
+| Touch 2 | LinkedIn connection request | Tiny ask or none | "Open to connecting?", or a short note with no ask |
+| Touch 3 | Cold email follow-up | One new useful thing, no ask | Bump emails with no new ask outperform new pitches |
+| Touch 4 | LinkedIn nudge / day-of | Heads-up about the event, soft ask only if the sender is attending | Reader is in event mode, so short context wins |
+| Touch 5 | Post-event email | Something useful from the event, no ask by default | Lead with value from the event. Skip "hope it went well" |
+| Touch 6 | Breakup email | Close the loop, NO offer | Breakup language gets +89% reply rate when there's no new pitch |
 
 **Encoding plan:**
 
@@ -97,17 +98,17 @@ Today the skill validates that EACH touch has a CTA from the approved ranking. T
   ```jsonc
   {
     "cta_strategy_per_touch_type": {
-      "email_cold_first":          { "preferred": "make_offer", "alternates": ["ask_for_interest"], "may_omit": false },
-      "linkedin_connect":          { "preferred": "ask_for_interest", "alternates": [], "may_omit": false, "max_chars": 200 },
-      "email_followup_2":          { "preferred": "ask_for_interest", "alternates": ["thoughts"], "may_omit": true },
-      "linkedin_nudge":            { "preferred": "ask_for_interest", "alternates": [], "may_omit": false },
-      "linkedin_day_of":           { "preferred": "ask_for_interest", "alternates": [], "may_omit": false },
-      "email_followup_post_event": { "preferred": "make_offer", "alternates": ["ask_for_interest"], "may_omit": false },
-      "email_breakup":             { "preferred": "permission_close", "alternates": [], "may_omit": false }
+      "email_cold_first":          { "preferred": "make_offer", "alternates": ["ask_for_interest", "none"], "may_omit": true },
+      "linkedin_connect":          { "preferred": "ask_for_interest", "alternates": ["none"], "may_omit": true, "max_chars": 200 },
+      "email_followup_2":          { "preferred": "none", "alternates": ["make_offer"], "may_omit": true },
+      "linkedin_nudge":            { "preferred": "none", "alternates": ["ask_for_interest"], "may_omit": true },
+      "linkedin_day_of":           { "preferred": "ask_for_interest", "alternates": ["none"], "may_omit": true },
+      "email_followup_post_event": { "preferred": "none", "alternates": ["make_offer"], "may_omit": true },
+      "email_breakup":             { "preferred": "none", "alternates": [], "may_omit": true }
     }
   }
   ```
-- **Validator:** if `may_omit: true`, the touch is allowed to ship without a CTA. If `may_omit: false`, the touch must include the preferred or an alternate.
+- **Validator:** if `may_omit: true`, the touch is allowed to ship without a CTA. Any CTA must be one of `ask_rules.cta_types_allowed` (`make_offer`, `ask_for_interest`, `none`), with at most one question, on the last line before the sign-off, and no meeting grab.
 - **Sequence-level eval:** count `make_offer` CTAs across the full sequence. If a 6-touch sequence has 4+ `make_offer` touches, flag as offer-fatigue. Recommend redistributing.
 - **Prompt:** include the table above so the LLM knows the strategy by step.
 
@@ -124,7 +125,7 @@ Top-rep sequences earn permission across multiple touches because each touch unl
   - Instruction to pick a *different* angle for this touch
   - The remaining unused pain-angles from the persona, ranked by relevance to the current touch's timing (pre-event vs day-of vs post-event)
 - **Pain-angle extraction:** when an `AttendeePersona` ships from the ICP analyser, label each `painPoint` with a 2-3 word angle (`"attribution model inheritance"`). Persist these labels.
-- **Validator (post-generation):** for each pair of touches in a sequence, compute Jaccard similarity of pain-relevant noun phrases. Threshold at 0.4 — anything higher gets flagged `pain_recycled`. Manual rewrite required.
+- **Validator (post-generation):** for each pair of touches in a sequence, compute Jaccard similarity of pain-relevant noun phrases. Threshold at 0.4: anything higher gets flagged `pain_recycled`. Manual rewrite required.
 - **Cross-channel rule:** the LinkedIn touch and the email touch in the same week must NOT share a pain angle. They are seen by the same human within 48 hours; identical framing reads as bulk-blast.
 - **Eval (LLM-judged):** "list the distinct pain angles this 6-touch sequence covers." If <4 distinct angles for a 6-touch sequence, flag.
 
@@ -139,8 +140,8 @@ Every word should earn its place. If a sentence could be cut without changing th
 | *"help with attribution"* | *"map booth scans to the right Salesforce opportunity stage"* |
 | *"deal with the spreadsheet step"* | *"kill the Excel-to-Google-Sheets-to-Salesforce export the SDRs do every Monday"* |
 | *"the Q3 board deck is approaching"* | *"Q3 board prep starts in 11 days"* |
-| *"a few reps mentioned this"* | *"three Series C cyber VPs have brought it up in the last month"* |
-| *"some fintechs"* | *"Klarna, Mollie, and one Series B BNPL"* |
+| *"a few reps mentioned this"* | *"Ines raised it on your webinar last month"* |
+| *"some fintechs"* | *"a fintech team at Money20/20 last year"* (specific, still anonymous) |
 
 **Encoding plan:**
 
@@ -149,7 +150,7 @@ Every word should earn its place. If a sentence could be cut without changing th
   - `\b(the right|best) (approach|way|practice|practices)\b`
   - `\bvarious (companies|firms|teams|orgs)\b`
   - `\bmany (companies|firms|teams|orgs|customers)\b` (require a count or named example)
-- **Validator (heuristic):** sentences containing `"we help"` / `"we work with"` / `"we partner with"` followed by a generic noun must include at least one specific name. *"We help SaaS companies"* fails. *"We help Klarna and Mollie"* passes.
+- **Validator (heuristic):** sentences containing `"we help"` / `"we work with"` / `"we partner with"` followed by a generic noun fail. Replace them with one anonymous but specific peer result from a supplied proof point. *"We help SaaS companies"* fails. *"We work with Klarna and Mollie"* also fails (`namedCustomerProof`). *"A payments team at a European neobank cut audit prep from two weeks to three days"* passes.
 - **Eval (LLM-judged):** for each touch, the judge marks every sentence as `specific` or `vague`. Touch fails if `vague` count > 0 in body.
 - **Prompt:** include the specificity table above as a fail/pass example pair.
 
@@ -177,7 +178,7 @@ Post-generation validator:
 Post-sequence eval:
   9. LLM judge: distinct-pain-angle count
  10. LLM judge: conversational-tone score per touch
- 11. LLM judge: question-quality 4-axis score for first-touch
+ 11. LLM judge: situation-line 4-axis score for first-touch
  12. LLM judge: cross-channel angle differentiation (LI vs email same week)
 ```
 
@@ -190,12 +191,12 @@ Post-sequence eval:
 - [ ] `src/agents/sequencer.ts` `generateSequence()` refactored to thread `sequence-state-so-far` into each per-touch generation call
 - [ ] New validator: `validateSpecificity(touch, rules)`
 - [ ] New validator: `validatePainRecycling(touch, sequenceSoFar, rules)` (Jaccard threshold 0.4)
-- [ ] New validator: `validateCtaStrategy(touch, rules)` — confirms `may_omit` honored
+- [ ] New validator: `validateCtaStrategy(touch, rules)`, confirms `may_omit` honored
 - [ ] New eval: `conversationalToneEval` (1-5 LLM judge per touch)
-- [ ] New eval: `questionQualityEval` (4 sub-scores: genuineness, cost-of-inaction, specificity, scratch-head)
+- [ ] New eval: `situationLineEval` (4 sub-scores: genuineness, cost-of-inaction, specificity, earned next line)
 - [ ] New eval: `distinctPainAnglesEval` (sequence-level, must hit 4+ angles in a 6-touch sequence)
 - [ ] Re-run Black Hat USA + SaaStr + Money20/20 examples; manual review confirms each touch reads naturally and uses a unique angle
-- [ ] Prompt rewrite: 4T framework + per-step CTA strategy table + 3 cost-of-inaction question exemplars + 3 surface-level fails
+- [ ] Prompt rewrite: gold example shape + per-step CTA strategy table + 3 situation-line exemplars + 3 surface-level fails
 - [ ] All first-party worked-example touches pass the new validators AND score ≥4 on the conversational-tone eval
 
 ---
@@ -204,7 +205,7 @@ Post-sequence eval:
 
 The launch copy should not claim "100% cold-outbound canon compliant from day one." The honest story is:
 
-1. *"I built the skill, ran it end-to-end on real event examples, and the validator caught real misalignments — channel-uniform length, false-positive flags on LinkedIn, surface-level questions."*
+1. *"I built the skill, ran it end-to-end on real event examples, and the validator caught real misalignments: channel-uniform length, false-positive flags on LinkedIn, surface-level questions."*
 2. *"I encoded the cold-outbound canon's frameworks plus the Gong/30MPC 85M-email data report, added LLM-graded evals, refactored the sequencer to track sequence state across touches so pains don't recycle and CTA placement is strategic."*
 3. *"Now every touch passes hard validators AND scores 4+ on the conversational-tone eval. Each step uses a distinct angle. Not every step pitches; some are just signal."*
 

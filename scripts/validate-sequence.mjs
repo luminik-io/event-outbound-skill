@@ -153,7 +153,6 @@ const angleText = (angle) => {
     angle.sourcePain || angle.source_pain,
     angle.mechanism,
     angle.costOfInaction || angle.cost_of_inaction,
-    angle.illuminationQuestion || angle.illumination_question,
   ]
     .filter(Boolean)
     .join(' ');
@@ -279,6 +278,11 @@ const findEventSpecificAskHits = (inputValue, sequence) => {
     ),
     new RegExp(
       `\\b(?:worth|open\\s+to)\\b[^?]{0,120}\\b(?:at|during)\\s+(?:the\\s+)?(?:${aliases})\\b[^?]{0,120}\\b(?:coffee|meet(?:ing)?|chat|conversation|walkthrough|walk\\s+through)\\b[^?]*\\?`,
+      'i',
+    ),
+    // Gold-example shape: "We'll both be at <event> on the 12th. Worth a coffee there?"
+    new RegExp(
+      `\\b(?:both\\s+be|be|see\\s+you)\\s+at\\s+(?:the\\s+)?(?:${aliases})\\b[^?]{0,120}\\bworth\\s+(?:a\\s+)?(?:coffee|chat|conversation|walk)\\b[^?]*\\?`,
       'i',
     ),
   ];
@@ -515,7 +519,7 @@ for (const [personaId, sequence] of Object.entries(input.sequencesByPersona || {
           touchSlot: slot,
           offendingValue: painAnchorHits.slice(0, 4).join(', '),
           message:
-            'Touch body reuses a concrete pain-anchor phrase from an earlier touch. Pick a different problem, consequence, or illumination route.',
+            'Touch body reuses a concrete pain-anchor phrase from an earlier touch. Pick a different problem, consequence, or useful thing.',
         });
       }
     }
@@ -552,7 +556,7 @@ for (const [personaId, sequence] of Object.entries(input.sequencesByPersona || {
       rule: 'eventSpecificAskMissing',
       personaId,
       message:
-        'Sequence is marked eventSpecificAskRequired but has no natural event-specific ask such as "Worth coffee at {{event_name}} if this is already on your list?".',
+        'Sequence is marked eventSpecificAskRequired but has no natural event-specific ask such as "We\'ll both be at {{event_name}} on the 12th. Worth a coffee there?".',
     });
   }
 }

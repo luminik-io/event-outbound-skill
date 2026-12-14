@@ -1,0 +1,37 @@
+{
+  "_about": "Model defaults for headless runs (src/llm). Installed Claude and Codex sessions use the active model and ignore this file. Override with env: EVENT_OUTBOUND_PROVIDER, EVENT_OUTBOUND_DRAFT_MODEL, EVENT_OUTBOUND_JUDGE_MODEL, EVENT_OUTBOUND_DRAFT_EFFORT, EVENT_OUTBOUND_JUDGE_EFFORT, EVENT_OUTBOUND_MODELS_CONFIG (path to a replacement file). A model value may also be a tier name: quality, draft or judge.",
+  "defaultProvider": "anthropic",
+  "providers": {
+    "anthropic": {
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "models": {
+        "quality": "claude-opus-5-5",
+        "draft": "claude-sonnet-5-5",
+        "judge": "claude-haiku-5-5"
+      },
+      "effort": {
+        "draft": "medium",
+        "judge": "low"
+      },
+      "maxTokens": 16000,
+      "serverSideFallback": {
+        "enabled": true,
+        "beta": "server-side-fallback-2026-07-01",
+        "models": ["claude-opus-5-5", "claude-sonnet-5-5"]
+      }
+    },
+    "openai": {
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "models": {
+        "quality": "gpt-6.3-astra",
+        "draft": "gpt-6.2-sol",
+        "judge": "gpt-6-luna"
+      },
+      "effort": {
+        "draft": "medium",
+        "judge": "low"
+      },
+      "maxTokens": 16000
+    }
+  }
+}

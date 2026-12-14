@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import * as path from 'path';
+import { fileURLToPath } from 'url';
 
 export type ColdEmailBenchmarks = {
   subject_line_rules: {
@@ -40,11 +41,45 @@ export type ChannelLengthRule = {
 
 export type ColdOutboundRules = {
   channel_length_rules: { [touchType: string]: ChannelLengthRule };
-  median_sentence_length_max: number;
+  readability_rules?: {
+    max_words_per_line?: number;
+    max_sentences_per_line?: number;
+    max_words_per_sentence?: number;
+    min_lines_when_over_words?: { words: number; lines: number };
+  };
+  subject_rules?: {
+    min_words?: number;
+    max_words?: number;
+    max_chars?: number;
+    fake_reply_prefix_regex?: string;
+    clickbait_phrases?: string[];
+    clickbait_regex?: string;
+    max_title_case_words?: number;
+  };
+  greeting_rules?: {
+    opener_regex: string;
+    email_opener_own_line?: boolean;
+    banned_openers?: string[];
+  };
+  signoff_rules?: {
+    required_for_channels: string[];
+    signoff_regex: string;
+    banned_closings?: string[];
+  };
+  ask_rules?: {
+    max_questions?: number;
+    ask_must_be_last_line?: boolean;
+    meeting_grab_regex?: string;
+    cta_types_allowed?: string[];
+  };
+  peer_proof_rules?: { named_customer_regex: string };
+  observed_signal_regexes?: string[];
+  event_presence_regex?: string;
   strict_context_rules?: {
     apollo_merge_fields?: {
       applies_to: string[];
       required_fields: string[];
+      subject_or_body_fields?: string[];
     };
     asset_promise_terms?: string[];
     proof_claim_terms?: string[];
@@ -57,13 +92,7 @@ export type ColdOutboundRules = {
   };
   additional_banned_phrases: string[];
   leading_question_pattern: { regex: string; flags?: string; fail: boolean };
-  illumination_question_required: {
-    applies_to: string[];
-    regex: string;
-    flags?: string;
-    min_count: number;
-  };
-  specific_pass_phrases?: { lean_back_ctas?: string[] };
+  specific_pass_phrases?: { soft_asks?: string[] };
   llm_cliche_blocklist?: {
     performative_empathy?: string[];
     generic_compliments?: string[];
@@ -195,58 +224,6 @@ const PERMISSION_TO_SEND_PATTERNS: PhrasePattern[] = [
   },
 ];
 
-const LINKEDIN_CONNECTION_CTA_PATTERNS: PhrasePattern[] = [
-  {
-    label: 'open-to-connecting',
-    regex: /\bopen\s+to\s+connect(?:ing)?(?:\s+here)?\?/i,
-  },
-  {
-    label: 'worth-connecting',
-    regex: /\bworth\s+connect(?:ing)?(?:\s+here)?\?/i,
-  },
-];
-
-const LEAN_BACK_CTA_PATTERNS: PhrasePattern[] = [
-  {
-    label: 'worth-question',
-    regex:
-      /\bworth\s+(?:a\s+)?(?:look|closer\s+look|peek|skim|read|conversation|exchange|coffee|seat|review|look\s+into|looking\s+into|taking\s+a\s+look|checking)\b[^.!?]{0,80}\?/i,
-  },
-  {
-    label: 'open-to-question',
-    regex:
-      /\bopen\s+to\s+(?:taking\s+a\s+look|looking\s+into|learning\s+more|connect(?:ing)?|checking|reviewing)\b[^.!?]{0,80}\?/i,
-  },
-  {
-    label: 'does-this-belong-question',
-    regex: /\bdoes\s+this\s+belong\b[^?]{0,100}\?/i,
-  },
-  {
-    label: 'roadmap-priority-question',
-    regex: /\bis\s+this\s+(?:on|a|worth)\b[^?]{0,100}\?/i,
-  },
-  {
-    label: 'what-do-you-think-question',
-    regex: /\bwhat\s+do\s+you\s+think\?/i,
-  },
-  {
-    label: 'table-or-ignore-question',
-    regex:
-      /\bor\s+(?:parked|tabled|table\s+for\s+now|ignore|not\s+worth\s+it|too\s+early|later)\b[^?]{0,80}\?/i,
-  },
-];
-
-const CLEAR_CTA_TOUCH_TYPES = new Set([
-  'cold_email_first_touch',
-  'cold_email_followup_2',
-  'cold_email_followup_3plus',
-  'email_cold',
-  'linkedin_connection_request',
-  'linkedin_dm_post_connect',
-  'linkedin_day_of_nudge',
-  'post_event_followup',
-]);
-
 const COMMA_SPLICED_CTA_PATTERNS: PhrasePattern[] = [
   {
     label: 'attached-comma-cta',
@@ -368,73 +345,47 @@ export function findPermissionToSendPhrasing(text: string): string[] {
   return patternHits(text, PERMISSION_TO_SEND_PATTERNS);
 }
 
-export function requiresClearCta(
-  touchType?: string,
-  channel?: 'email' | 'linkedin',
-): boolean {
-  const ruleKey = canonicalTouchType(touchType);
-  return (
-    channel === 'linkedin' ||
-    ruleKey.startsWith('linkedin_') === true ||
-    (ruleKey ? CLEAR_CTA_TOUCH_TYPES.has(ruleKey) : false)
-  );
-}
-
-export function findClearCtaPhrasing(
-  text: string,
-  touchType?: string,
-  channel?: 'email' | 'linkedin',
-  approvedPhrases: string[] = [],
-): string[] {
-  if (!requiresClearCta(touchType, channel)) return [];
-
-  const ruleKey = canonicalTouchType(touchType);
-  const tail = text.slice(-240);
-  if (ruleKey === 'linkedin_connection_request') {
-    return patternHits(text, LINKEDIN_CONNECTION_CTA_PATTERNS);
-  }
-
-  const hits = new Set<string>(patternHits(tail, LEAN_BACK_CTA_PATTERNS));
-  for (const phrase of approvedPhrases) {
-    if (!phrase) continue;
-    const phraseCta = new RegExp(`${escapeRegex(phrase)}[^.!?]{0,80}\\?`, 'i');
-    if (phraseCta.test(tail)) hits.add(phrase);
-  }
-  return Array.from(hits);
-}
-
 export function findCommaSplicedCtaPhrasing(text: string): string[] {
   return patternHits(text, COMMA_SPLICED_CTA_PATTERNS);
 }
 
 export function findMissingMergeFields(
   text: string,
-  requiredFields = ['{{first_name}}', '{{company}}'],
+  requiredFields = ['{{first_name}}'],
 ): string[] {
   const lowerText = text.toLowerCase();
   return requiredFields.filter((field) => !lowerText.includes(field.toLowerCase()));
 }
 
+const ASSET_NOUNS =
+  '(?:1[-\\s]?pager|one[-\\s]?pager|one[-\\s]?page|two[-\\s]?page|worksheet|checklist|matrix|brief|recap|report|audit|doc|write[-\\s]?up|map|notes?|list|template|guide)';
+
+// Mirrors scripts/validate-touch.mjs, the canonical validator.
 export function findAssetPromisePhrasing(text: string): string[] {
   return patternHits(text, [
     {
       label: 'attached-or-linked-asset',
-      regex: /\b(?:attached|linked|enclosed|included)\b[^.!?]{0,80}\b(?:1[-\s]?pager|one[-\s]?pager|one[-\s]?page|worksheet|checklist|matrix|brief|recap|report|audit|doc|write[-\s]?up|map|notes?)\b/i,
+      regex: new RegExp(`\\b(?:attached|linked|enclosed|included)\\b[^.!?]{0,80}\\b${ASSET_NOUNS}\\b`, 'i'),
     },
     {
       label: 'asset-attached-or-linked',
-      regex: /\b(?:1[-\s]?pager|one[-\s]?pager|one[-\s]?page|worksheet|checklist|matrix|brief|recap|report|audit|doc|write[-\s]?up|map|notes?)\b[^.!?]{0,50}\b(?:attached|linked|enclosed|included)\b/i,
+      regex: new RegExp(`\\b${ASSET_NOUNS}\\b[^.!?]{0,50}\\b(?:attached|linked|enclosed|included|below)\\b`, 'i'),
     },
     {
       label: 'created-asset',
-      regex: /\b(?:i\s+)?(?:put together|wrote up|pulled together|built|made)\b[^.!?]{0,100}\b(?:1[-\s]?pager|one[-\s]?pager|one[-\s]?page|worksheet|checklist|matrix|brief|recap|report|audit|doc|write[-\s]?up|map|notes?)\b/i,
+      regex: new RegExp(`\\b(?:i\\s+)?(?:put together|wrote up|pulled together|built|made)\\b[^.!?]{0,100}\\b${ASSET_NOUNS}\\b`, 'i'),
     },
     {
       label: 'presented-asset',
-      regex: /\b(?:here(?:'s| is)|below is|below are)\b[^.!?]{0,80}\b(?:1[-\s]?pager|one[-\s]?pager|one[-\s]?page|worksheet|checklist|matrix|brief|recap|report|audit|doc|write[-\s]?up|map|notes?)\b/i,
+      regex: new RegExp(`\\b(?:here(?:'s| is)|below is|below are)\\b[^.!?]{0,80}\\b${ASSET_NOUNS}\\b`, 'i'),
     },
   ]);
 }
+
+const PEER_NOUNS =
+  '(?:team|teams|maker|makers|company|companies|bank|banks|lender|insurer|retailer|brand|manufacturer|processor|fintech|startup|org|orgs|organization|customer|customers|client|clients|peer|peers|group|firm|carrier|hospital|agency|operator|operators|plant|exhibitor|exhibitors|sponsor|vendor)';
+const OUTCOME_VERBS =
+  '(?:cut|cuts|dropped|drops|reduced|went\\s+from|raised|lifted|saved|doubled|halved|shrank|caught|stopped|hit|booked|shipped|had\\s+the\\s+same|did\\s+the\\s+same|started|switched|moved|replaced|kept)';
 
 export function findProofClaimPhrasing(text: string): string[] {
   return patternHits(text, [
@@ -447,8 +398,19 @@ export function findProofClaimPhrasing(text: string): string[] {
       regex: /\b(?:two|three|four|five|\d+)\s+(?:payments?|fintech|security|cybersecurity|saas|identity|compliance|risk|fraud)?\s*(?:orgs?|teams?|companies|customers|clients|leaders|operators)\b[^.!?]{0,120}\b(?:compared to|instead of|cut|reduced|lifted|increased|saved|caught|shipped|booked|hit|kept|killed)\b/i,
     },
     {
+      label: 'anonymous-peer-story',
+      regex: new RegExp(
+        `\\b(?:a|an|one|another|two|three)\\s+(?:[\\w/-]+\\s+){0,4}${PEER_NOUNS}\\b[^.!?]{0,160}\\b${OUTCOME_VERBS}\\b`,
+        'i',
+      ),
+    },
+    {
       label: 'before-after-number',
       regex: /\b(?:from\s+\d+(?:\.\d+)?%?\s+to\s+\d+(?:\.\d+)?%?|compared to\s+\d+(?:\.\d+)?%?\s+before|\d+(?:\.\d+)?%?\s+instead of\s+\d+(?:\.\d+)?%?)\b/i,
+    },
+    {
+      label: 'result-number',
+      regex: /\b(?:dropped|fell|went|cut|rose|grew|shrank)\s+(?:from\s+\S+\s+(?:\S+\s+)?)?to\s+[\d£$€]/i,
     },
   ]);
 }
@@ -520,8 +482,8 @@ export function findForcedEventPhrasing(
 
 /**
  * The inbox preview is the subject line's partner. If the first ~18 words start
- * seller-first, the touch has already become a pitch before the buyer reaches
- * the illumination question.
+ * seller-first, the touch has already become a pitch before the reader sees
+ * anything about their own situation.
  */
 export function findSellerFirstPreviewPhrasing(
   text: string,
@@ -573,8 +535,6 @@ export type PainAngleInput =
       mechanism?: string;
       costOfInaction?: string;
       cost_of_inaction?: string;
-      illuminationQuestion?: string;
-      illumination_question?: string;
     };
 
 const PAIN_ANGLE_STOPWORDS = new Set([
@@ -629,7 +589,6 @@ export function painAngleText(angle: PainAngleInput | undefined): string {
     angle.sourcePain ?? angle.source_pain,
     angle.mechanism,
     angle.costOfInaction ?? angle.cost_of_inaction,
-    angle.illuminationQuestion ?? angle.illumination_question,
   ]
     .filter(Boolean)
     .join(' ');
@@ -723,7 +682,8 @@ export function painAngleMatchesBody(
   return angleTokens.some((token) => bodyTokens.has(token));
 }
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+// src/lib and dist/lib both sit two levels below the package root.
+const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 
 let coldEmailBenchmarksCache: ColdEmailBenchmarks | null = null;
 let coldOutboundPatternsCache: ColdOutboundPatterns | null = null;
@@ -732,8 +692,8 @@ let coldOutboundRulesCache: ColdOutboundRules | null = null;
 
 const FALLBACK_BENCHMARKS: ColdEmailBenchmarks = {
   subject_line_rules: {
-    max_word_count: 4,
-    all_lowercase: true,
+    max_word_count: 6,
+    all_lowercase: false,
     buzzwords_banned: [
       'AI',
       'platform',
@@ -814,15 +774,14 @@ export async function getColdOutboundPatterns(): Promise<ColdOutboundPatterns> {
 
 const FALLBACK_COLD_OUTBOUND_RULES: ColdOutboundRules = {
   channel_length_rules: {
-    cold_email_first_touch: { min_words: 50, max_words: 100, min_sent: 3, max_sent: 5 },
-    cold_email_followup_2: { min_words: 40, max_words: 90, min_sent: 3, max_sent: 4 },
-    cold_email_followup_3plus: { min_words: 25, max_words: 60, min_sent: 2, max_sent: 3 },
-    linkedin_connection_request: { max_chars: 200, max_words: 35, min_words: 18, min_sent: 1, max_sent: 2 },
-    linkedin_dm_post_connect: { min_words: 50, max_words: 120, min_sent: 3, max_sent: 5 },
-    linkedin_day_of_nudge: { min_words: 30, max_words: 60, min_sent: 2, max_sent: 3 },
-    post_event_followup: { min_words: 40, max_words: 90, min_sent: 2, max_sent: 4 },
+    cold_email_first_touch: { min_words: 30, max_words: 110, max_sent: 7 },
+    cold_email_followup_2: { min_words: 20, max_words: 90, max_sent: 6 },
+    cold_email_followup_3plus: { min_words: 15, max_words: 70, max_sent: 5 },
+    linkedin_connection_request: { min_words: 8, max_words: 40, max_chars: 200, max_sent: 3 },
+    linkedin_dm_post_connect: { min_words: 20, max_words: 90, max_sent: 6 },
+    linkedin_day_of_nudge: { min_words: 12, max_words: 60, max_sent: 4 },
+    post_event_followup: { min_words: 20, max_words: 90, max_sent: 6 },
   },
-  median_sentence_length_max: 12,
   additional_banned_phrases: [
     'would you be interested',
     'if I could',
@@ -836,8 +795,6 @@ const FALLBACK_COLD_OUTBOUND_RULES: ColdOutboundRules = {
     'book a call',
     'schedule a meeting',
     'calendar link',
-    '15 minutes',
-    '30 minutes',
     'happy to send',
     'happy to share',
     'happy to chat',
@@ -853,12 +810,6 @@ const FALLBACK_COLD_OUTBOUND_RULES: ColdOutboundRules = {
     regex: "\\b(if I could|wouldn'?t you|don'?t you think|would you be interested|would you agree)\\b",
     flags: 'i',
     fail: true,
-  },
-  illumination_question_required: {
-    applies_to: ['cold_email_first_touch', 'email_cold', 'linkedin_dm_post_connect'],
-    regex: '\\b(how|what|why)\\s+(are|do|is|can|could|would|should|did)\\s+(you|your)\\b',
-    flags: 'i',
-    min_count: 1,
   },
 };
 

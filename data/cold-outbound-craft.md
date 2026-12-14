@@ -8,37 +8,76 @@
 
 ## TL;DR
 
-the cold-outbound canon's outbound philosophy is **"shine a light on a problem the prospect doesn't know they have, and let them discover the value themselves."** Prospects are biased against salespeople (they have "commission breath"), so persuasion ("we're the best", "10x your revenue") triggers what he calls the **zone of resistance**. The way out is the **4T framework**: a personally-relevant Trigger, a neutral Think question (an "illumination question") that makes the reader scratch their head, Third-party validation that does the boasting for you, and a single bridging sentence on how it works — closed with a low-pressure interest-based CTA, not a meeting ask.
+The target style is **earned, contextual and non-pushy**: a short note that reads like it came from a helpful member of the reader's own team. Prospects are biased against salespeople (they have "commission breath"), so persuasion ("we're the best", "10x your revenue") triggers what the canon calls the **zone of resistance**. The way out is to write about *them*: their situation and what it costs them, then something useful that stands on its own (an anonymous peer result, a short list, a heads-up, or a real asset). The ask is optional. If there is one, it is a single soft question on the last line, and the note is signed "- Name".
+
+The gold example below is THE reference. The canon's older 4T structure (a required "how are you..." question plus a required interest CTA) is kept only as a historical note further down; it is no longer the required shape.
+
+---
+
+## The gold example (the bar)
+
+```
+Subject: Changeovers @ Halden Foods
+
+Rafael,
+
+Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up.
+
+A snack maker in Ohio had the same problem last year. They started staging film and labels before the line stopped, and changeovers dropped to 35 minutes without the extra shift.
+
+Their two-page changeover checklist is attached.
+
+We'll both be at Northgate Packaging Expo on the 12th. Worth a coffee there?
+
+- Megan
+```
+
+What makes it the bar:
+
+1. **Subject**: short, specific to their situation, `topic @ company`. No question mark, no bait.
+2. **Opener**: the first name and a comma, on its own line. No Hi, Hey, Hello or Dear.
+3. **Their situation and its cost**: something their own team said in public, plus what it costs (a weekend shift). In strict mode this needs a supplied `observedSignals` entry.
+4. **Anonymous peer result**: "a snack maker in Ohio", never a customer name. The result has a contrast (90 to 35 minutes) and answers the likely objection inline ("without the extra shift"). In strict mode this needs a supplied `proofPoints` entry.
+5. **Something useful that stands on its own**: the checklist is attached. Never "should I send it?" In strict mode this needs a supplied `availableAssets` entry.
+6. **One earned, soft ask, or none**: "Worth a coffee there?" on the last line before the sign-off. The meetup line needs `senderAttending: true`.
+7. **Sign-off**: "- Megan" on the last line. No "Best regards", title block or company line.
+8. **Phone-readable**: one thought per line, a blank line between lines, every line under ~32 words and every sentence under ~30 words.
 
 ---
 
 ## Hard rules (validator-enforceable)
 
-Every rule below is mechanically testable. Each one is tagged with where it came from and whether it's already in `cold-email-benchmarks.json` (CEB) or needs a new home.
+Every rule below is mechanically testable. Each one is tagged with where it came from and where it lives now: `cold-email-benchmarks.json` (CEB), `cold-outbound-rules.json` (rules), and the validator rule name in `scripts/validate-touch.mjs`.
 
 | # | Rule | Assertion | Source | Status |
 |---|---|---|---|---|
-| H1 | Subject line length | ≤ 4 words | `How_to_write_subject_lines_cold-outbound-archive.txt:17-22` | In CEB ✅ |
-| H2 | Subject line case | All lowercase | (Lavender data + permission-based cadence) | In CEB ✅ |
-| H3 | Subject line numbers | No digits | (CEB) | In CEB ✅ |
+| H1 | Subject line length | 1-6 words, at most 48 characters | `How_to_write_subject_lines_cold-outbound-archive.txt:17-22`; gold example | In rules ✅ (`subjectWordCount`, `subjectCharCount`) |
+| H2 | Subject line case | Lowercase-ish. First word, acronyms, event-name words and anything after "@" may be capitalized; no Title Case Every Word | Gold example; real sent mail | In rules ✅ (`subjectTitleCase`) |
+| H3 | Subject line bait | No "?", no "!", no urgency phrases, no numbers-as-bait ("10x", "$", "%"), no fake "Re:"/"Fwd:". A plain number is fine | `subject_rules` | In rules ✅ (`subjectClickbait`, `subjectFakeReply`) |
 | H4 | Subject line social proof | No "Used by Google" / brand-drop in subject | (CEB) | In CEB ✅ |
-| H5 | Email body length | 50-100 words, 3-4 sentences | `cold-email-archive.txt:561-563` ("literally four to five sentences") | In CEB ✅ |
-| H6 | No moon-and-stars | Ban "if I could 10x your revenue", "if I told you something interesting", "would you be interested" lead-questions | `4t-framework-archive.txt:47-62` | **NEW — add to CEB banned phrases** |
-| H7 | No biased self-claims | Ban "we're the best", "we're the only", "industry-leading", "award-winning" | `4t-framework-archive.txt:14-30`; `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:64-74` | Partially in CEB; add "we're the best", "we're the only", "award-winning" |
-| H8 | No leading questions | Ban "If I could…would you be interested?" pattern (verb-phrase + "would you be interested") | `4t-framework-archive.txt:55-62` | **NEW heuristic** |
-| H9 | No premature meeting ask | First touch must NOT include "15 minutes", "30 minutes", "book a call", "schedule a meeting", "calendar link" | `cold-email-archive.txt:608-625`; CTA-ranking data | In CEB (CTA ranking); add explicit phrase ban |
-| H10 | No "happy to" sales cliché | "happy to send", "happy to share", "happy to chat" | (CEB inherited) | In CEB ⚠️ — but note the canon's author uses bare "happy to" in CSV (3 hits). Keep banned for skill output only when followed by send/share/chat/connect. |
-| H11 | No exclamation marks | Zero `!` in body or subject | (CEB) | In CEB ✅ |
-| H12 | No emoji | Zero emoji | (CEB) | In CEB ✅ |
-| H13 | Pronoun ratio | "you/your" count ≥ "we/our/I/my" count in body | (CEB) | In CEB ✅ |
-| H14 | LinkedIn connection request length | ≤ 200 chars (≈25-40 words). Premium can go to 300, but default to 200 for portability. | LinkedIn platform constraint; cross-checked against short-form posts (`LinkedIn-CSV` posts under 50 words) | **NEW — channel-specific length rule** |
-| H15 | LinkedIn DM (post-connect) length | 50-120 words. reference DM example is 32 words (`Josh, looks like your podcast episodes are under five minutes…`) (source: `LinkedIn-CSV:Sheet1`) | LinkedIn 1300-char ceiling, permission-based cadence | **NEW — channel-specific length rule** |
-| H16 | LinkedIn day-of nudge | 30-60 words; reference a concrete time + place; one CTA | Inferred from the lean-back CTA principle (`cold-email-archive.txt:614-672`) | **NEW** |
-| H17 | No gating language | Ban "want me to send", "yours to keep", "if it's of interest" | (CEB) | In CEB ✅ |
-| H18 | No defensive throat-clearing | Ban "not a pitch", "no strings", "no pressure" | (CEB) | In CEB ⚠️ — note the canon DOES use "low-pressure" / "low pressure" (~7 hits). Distinguish: ban defensive *opener*, allow descriptive *adjective*. |
-| H19 | One problem per email | Each email isolates ONE pain — don't mash multiple value props in one touch | `cold-email-archive.txt:758-789` | **NEW — eval-graded** (hard for a regex; LLM-judge) |
-| H20 | One fresh pain angle per touch | A sequence cannot repeat the same buyer pain across email and LinkedIn; each touch needs a new angle, consequence, or illumination route | `quality-bar-refinements.md:114-129` | `validate-sequence.mjs` + `painAngleReused` |
-| H20 | Em-dash policy (workspace override) | Workspace `CLAUDE.md` bans em-dashes in agent output. the canon's author uses 382 em-dashes in his LinkedIn corpus. **Resolution:** keep banned in skill output (workspace wins); convert any canon-quoted em-dash to comma or period when emitting. | Workspace `CLAUDE.md`; the corpus (382 em-dashes) | **DOCUMENTED conflict — already enforceable via workspace policy** |
+| H5 | Body length | Per touch type in `channel_length_rules` (cold first touch 30-110 words, at most 7 sentences) | `cold-email-archive.txt:561-563`; gold example (~80 words) | In rules ✅ (`bodyWordCount`, `bodySentenceCount`) |
+| H6 | No moon-and-stars | Ban "if I could 10x your revenue", "if I told you something interesting", "would you be interested" lead-questions | `4t-framework-archive.txt:47-62` | In rules ✅ (`leadingQuestion`) |
+| H7 | No biased self-claims | Ban "we're the best", "we're the only", "industry-leading", "award-winning" | `4t-framework-archive.txt:14-30`; `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:64-74` | In rules ✅ (`additional_banned_phrases`) |
+| H8 | No leading questions | Ban "If I could…would you be interested?", "would you agree", "wouldn't you", "don't you think" | `4t-framework-archive.txt:55-62` | In rules ✅ (`leading_question_pattern`) |
+| H9 | No meeting grabs, on any touch | No "15 minutes", "30 minutes", time slots ("does Tuesday at 2pm work"), "book a call", "schedule a meeting", "calendar link", "quick call" | `cold-email-archive.txt:608-625`; CTA-ranking data | In rules ✅ (`meetingGrab`) |
+| H10 | No "happy to" sales cliché | "happy to send", "happy to share", "happy to chat" | (CEB inherited) | In CEB ⚠️, but note the canon's author uses bare "happy to" in CSV (3 hits). Keep banned for skill output only when followed by send/share/chat/connect. |
+| H11 | No exclamation marks | Zero `!` in body or subject | (CEB) | In CEB ✅ (`exclamationMark`) |
+| H12 | No emoji | Zero emoji | (CEB) | In CEB ✅ (`emoji`) |
+| H13 | Pronoun ratio | "you/your" count ≥ "we/our/I/my" count in body | (CEB) | In CEB ✅ (`pronounRatio`) |
+| H14 | LinkedIn connection request length | At most 200 chars (8-40 words). Premium can go to 300, but default to 200 for portability. | LinkedIn platform constraint; cross-checked against short-form posts (`LinkedIn-CSV` posts under 50 words) | In rules ✅ |
+| H15 | LinkedIn DM (post-connect) length | 20-90 words, same shape as an email without the subject or sign-off requirement | LinkedIn 1300-char ceiling; gold example shape | In rules ✅ |
+| H16 | LinkedIn day-of nudge | 12-60 words; a heads-up tied to a concrete session, time or place; at most one soft ask | Day-of notes are read on a phone between sessions | In rules ✅ |
+| H17 | No gating language | Ban "want me to send", "yours to keep", "if it's of interest". Attach or link the asset | (CEB) | In CEB ✅ (`permissionToSendCta`) |
+| H18 | No defensive throat-clearing | Ban "not a pitch", "no strings", "no pressure" | (CEB) | In CEB ⚠️. Note the canon DOES use "low-pressure" / "low pressure" (~7 hits). Distinguish: ban defensive *opener*, allow descriptive *adjective*. |
+| H19 | One problem per email | Each email isolates ONE pain. Don't mash multiple value props in one touch | `cold-email-archive.txt:758-789` | Eval-graded (hard for a regex; LLM-judge) |
+| H20 | One fresh pain angle per touch | A sequence cannot repeat the same buyer pain across email and LinkedIn; each touch needs a new angle, consequence, or useful thing | `quality-bar-refinements.md:114-129` | `validate-sequence.mjs` + `painAngleReused` |
+| H21 | Em-dash policy (house style) | House style bans em dashes in output. The canon's author uses 382 of them in his LinkedIn corpus. **Resolution:** keep banned in skill output; convert any canon-quoted em dash to a comma or period when emitting. | House style; the corpus (382 em dashes) | In rules ✅ (`emDash`) |
+| H22 | Opener | Email opens with "{{first_name}}," on its own line. No Hi, Hey, Hello, Dear, Greetings | Gold example; `greeting_rules` | In rules ✅ (`templateGreeting`, `openerFormat`, `openerOwnLine`) |
+| H23 | Sign-off | Email ends with "- Name" on the last line (sender first name or {{sender_first_name}}). No "Best regards", "Thanks,", title block or company line | Gold example; `signoff_rules` | In rules ✅ (`missingSignoff`, `signoffFormat`, `bannedClosing`) |
+| H24 | Ask | Optional. At most one question, on the last line before the sign-off. No stacked questions | Gold example; `ask_rules` | In rules ✅ (`tooManyQuestions`, `askNotLast`, `askTooLong`) |
+| H25 | Phone readability | At most ~32 words and 2 sentences per line, at most ~30 words per sentence, at least 3 lines once a body passes 45 words | `readability_rules` | In rules ✅ (`wallOfText`, `longSentence`, `tooFewLines`) |
+| H26 | Anonymous peer proof | Never name a customer ("Revolut and Monzo cut...", "teams like Acme"). Use "a fintech team at Money20/20 last year" | `peer_proof_rules` | In rules ✅ (`namedCustomerProof`) |
+| H27 | No invented facts (strict mode) | Quoted triggers and hiring claims need a matching `observedSignals` entry (same kind of source, shared specifics); peer results need `proofPoints`; attached or linked assets need `availableAssets`; "we'll both be at X", "I'm at X all week" and coffee or hello asks need `senderAttending: true` | `strict_context_rules`, `observed_signal_regexes`, `event_presence_regex` | In rules ✅ (`unsourcedTriggerClaim`, `unsourcedProofClaim`, `unsourcedAssetPromise`, `unsourcedEventPresence`) |
 
 ---
 
@@ -48,154 +87,156 @@ These cannot be regex'd. They need an LLM judge against canonical examples.
 
 | # | Principle | Rough heuristic | Source |
 |---|---|---|---|
-| S1 | Trigger relates to the problem | The Trigger sentence and the Think sentence must "elegantly tie together." bad example: "Hey Josh notice you went to Florida State University how are you ensuring cold emails don't land in spam." (`4t-framework-archive.txt:199-204`) | 4T transcript |
-| S2 | Question is genuinely neutral | The Think question must not betray the seller's preferred answer. Test: would the prospect feel "led" or "asked"? | `4t-framework-archive.txt:64-83`; `How_to_poke_the_bear_cold-outbound-archive.txt:40-50` |
-| S3 | Third-party validation uses contrast | "94% vs 12%" is sharper than "94%". Canon: "It's the contrast that sells." | `4t-framework-archive.txt:213-222` |
-| S4 | Customer language, not marketing language | Pull "before/after" copy verbatim from case-study quotes; avoid "award-winning"-style filler | `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:39-92` |
+| S1 | Their situation relates to the useful thing | The situation line and the peer result or asset must tie together. bad example: "Hey Josh, noticed you went to Florida State University. how are you ensuring cold emails don't land in spam?" (`4t-framework-archive.txt:199-204`) | Source transcript (historical) |
+| S2 | Any question is neutral and optional | A question, if present, must not betray the seller's preferred answer. Test: would the prospect feel "led" or "asked"? | `4t-framework-archive.txt:64-83`; `How_to_poke_the_bear_cold-outbound-archive.txt:40-50` |
+| S3 | Peer result uses contrast | "90 minutes to 35 minutes" is sharper than "faster changeovers". Canon: "It's the contrast that sells." | `4t-framework-archive.txt:213-222` |
+| S4 | Customer language, not marketing language | Pull "before/after" copy verbatim from case-study quotes and supplied proof points; avoid "award-winning"-style filler | `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:39-92` |
 | S5 | Specific & crispy beats vague | "in 5 minutes instead of 5 hours" beats "60x faster"; "$23/month forgotten subscriptions" beats "save money" | `cold-email-archive.txt:561-583` |
-| S6 | Lean-back CTA energy ("Regina-ish") | The CTA should feel uninterested in the deal. "Worth a look?" beats "Want to grab 15 min?" | `cold-email-archive.txt:614-672` |
-| S7 | Address the primary objection inline | "Even if you have an accountant" — pre-empt the most likely "I already have one" rejection with a fragment | `cold-email-archive.txt:351-366` |
-| S8 | Voice authenticity | Reads like a peer texting a peer, not a marketer. Sentence cadence: short. ~7 words/sentence median. | `LinkedIn-CSV` corpus stats (below) |
-| S9 | Personal beats personalized when no signal | "End of month and lots of commissions to pay" (situation-true, not profile-true) is acceptable when no LinkedIn hook exists | `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:107-165` |
+| S6 | Earned, soft ask (or none) | The ask should feel uninterested in the deal and earned by what came before. "Worth a coffee there?" beats "Want to grab 15 min?". A note with no ask is often best. | `cold-email-archive.txt:614-672`; gold example |
+| S7 | Address the primary objection inline | "without the extra shift", "even if you have an accountant": pre-empt the most likely "we already tried that" with a short clause | `cold-email-archive.txt:351-366` |
+| S8 | Voice authenticity | Reads like a helpful teammate. Short lines, one thought each, readable on a phone. | `LinkedIn-CSV` corpus stats (below); gold example |
+| S9 | Personal beats personalized when no signal | "End of the month and lots of commissions to pay" (situation-true, not profile-true) is acceptable when no LinkedIn hook exists. Never invent a signal to fill the gap. | `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:107-165` |
 
 ---
 
-## The 4T framework (canonical email structure)
+## The gold example shape (canonical email structure)
 
-Every cold email has four parts, each starting with a T. Source: `4t-framework-archive.txt:116-243`.
+Every cold email follows the gold example: opener, their situation, something useful, an optional soft ask, sign-off.
 
-### 1. Trigger — *Why this person, why now?*
-A specific observation about the prospect that ladders back to what you sell. the canon lists ~9 trigger types; the canonical examples are:
+### 1. Their situation: *why this person, why now?*
+A specific observation about the prospect, plus what it costs them. The canon lists ~9 trigger types; the useful ones for event outreach are:
 
+- **Their words**: "Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes." (gold example)
 - **Technology trigger**: "Looks like you're using Salesloft." (source: `4t-framework-archive.txt:147-156`)
-- **Open-position trigger**: "Seems like you're doubling your outbound team over the next 12 months which suggests you're sending lots of cold emails." (source: `4t-framework-archive.txt:163-178`)
-- **Hiring trigger**: "Notice you're hiring SDRs which suggests you might be sending lots of cold emails." (source: `4t-framework-archive.txt:175-178`)
+- **Hiring trigger**: "Your fraud team posted two analyst roles last month, both for manual chargeback review." (source pattern: `4t-framework-archive.txt:163-178`)
 - **Situation trigger** (when no profile signal): "End of the month and lots of commissions to pay." (source: `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:155-165`)
 
-The deduction pattern is **A → which suggests B**. The trigger A is observable; the deduction B is the bridge to the problem. Canon: *"I'm taking that trigger event and I'm making a deduction. If A then B is probably true."* (source: `4t-framework-archive.txt:168-178`)
+The deduction pattern **A → which suggests B** still works when B is their cost: "you're adding a weekend shift to keep up." The trigger A is observable; the cost B is the bridge to the useful thing. Canon: *"I'm taking that trigger event and I'm making a deduction. If A then B is probably true."* (source: `4t-framework-archive.txt:168-178`). Never present the deduction as a fact they told you.
 
-### 2. Think — *the illumination question*
-A neutral question that shines a light on a problem the prospect probably doesn't know they have, designed to make them scratch their head and think *"I'm not sure — what do you mean?"* (source: `4t-framework-archive.txt:67-95`)
+### 2. Something useful that stands on its own
+One of:
 
-On what makes it work:
-- Starts with **how / what / why are you** (`4t-framework-archive.txt:84-89`)
-- Not pitching, not persuading, just neutral
-- The question's job is to make the prospect *want to read the next sentence*
+- **Anonymous peer result**: who (anonymous but specific), what they did, the contrast. "A snack maker in Ohio had the same problem last year. They started staging film and labels before the line stopped, and changeovers dropped to 35 minutes without the extra shift." Canon: *"We cannot toot our own horns. What we can do is let other people toot them for us."* (source: `4t-framework-archive.txt:206-225`). The peer stays anonymous; the result comes from supplied `proofPoints`.
+- **A short list**: two or three concrete items the reader can use today.
+- **A heads-up**: a session, a deadline or a change that affects them.
+- **A real asset**: "Their two-page changeover checklist is attached." Attach or link it. Never ask permission to send it.
 
-Canonical examples:
-- "How are you ensuring your wash mitt won't scratch your car?" (grit guard / car wash)
-- "How are you reducing the risk of plantar fasciitis caused by 10-mile runs?" (insoles)
-- "How are you ensuring you're not paying for subscriptions you forgot about?" (Truebill)
-- "How are you ensuring cold emails don't land in spam?" (Warmbox)
+### 3. Optional soft ask
+Don't assume they want to talk. Often the best note has no ask at all. If there is one, it is a single soft question on the last line before the sign-off.
 
-### 3. Third-party validation — *let other people toot your horn*
-One sentence naming similar companies + a contrast number. Canon: *"We cannot toot our own horns. What we can do is let other people toot them for us."* (source: `4t-framework-archive.txt:206-225`)
-
-Canonical example: *"Google and Salesforce are using us to deliver 94% of cold emails to inboxes compared to 12% before."* The contrast (94% vs 12%) is what sells. (source: `4t-framework-archive.txt:213-225`)
-
-Then a **single bridging sentence** explaining how it works: *"It involves a warm-up tool that raises your inbox reputation to boost deliverability."* One sentence. Crispy. Specific. (source: `4t-framework-archive.txt:226-240`)
-
-### 4. Talk? — *interest-based CTA, with a question mark*
-Don't assume they want to talk. Test interest first.
-
-canon-approved closers:
-- "Worth a conversation?" (source: `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt:285-290`)
-- "Worth a look?" / "Worth a peek sometime?" (source: `cold-email-archive.txt:666-672`)
-- "Worth an exchange?" (source: `cold-email-archive.txt:362-366`)
-- "Open to learning more?" (source: `LinkedIn-CSV` 4T post)
-- "Want to try it?" / "Think this might help?" (source: `cold-email-archive.txt:560`)
+Soft asks:
+- "Worth a coffee there?" (gold example; only when the sender is attending)
+- "Worth a look?" / "Worth a read?" / "Worth a skim?"
+- "Worth a look before you fill the roles?" (tied to their decision)
+- "Open to connecting?" (LinkedIn connection request)
 
 Banned closers:
 - "Do you have 15 minutes?"
 - "Would you be open to a 30-minute call?"
 - "Can we book time on your calendar?"
+- Any stack of two or more questions
 
-### Worked examples
+### 4. Sign-off
+"- Name" on the last line: the sender's first name or {{sender_first_name}}. Nothing after it.
 
-**Example A — Warmbox** (4T transcript, lines 175-240):
-> noticed you're hiring SDRs which suggests you might be sending lots of cold emails. how are you ensuring cold emails don't land in spam? Google and Salesforce are using us to deliver 94% of cold emails to inboxes compared to 12% before. it involves a warm-up tool that raises your inbox reputation to boost deliverability.
+### Historical note: the 4T framework (source material, not the target style)
+The canon taught a four-part email: Trigger, Think (a required "illumination question" starting with how/what/why are you), Third-party validation (usually naming customers), and Talk (a required interest CTA). The skill no longer requires that structure. The trigger survives as "their situation" and third-party validation survives as an anonymous peer result. The required question, the required CTA and named customers are gone. The original worked examples (deliverability warm-up, commissions, SDR dialing, subscriptions) live in the source transcripts and are not reproduced here.
 
-**Example B — CaptivateIQ** (`How_to_construct_an_effective_cold_email_cold-outbound-archive.txt`):
-> Steve — end of the month and lots of commissions to pay. curious how are you dealing with the labor-intensive error-prone process of hard pasting Excel pages into Google Sheets running commissions? Gong is using CaptivateIQ to run monthly commissions in 5 minutes instead of 5 hours. no rebuilding individual Google Sheets, manual entry, or customizing reports. worth the conversation?
+### Worked examples (rewritten in the current style)
 
-**Example C — TitanX** (canonical LinkedIn 4T post, source: `LinkedIn-CSV:Sheet1`):
-> Pete — looks like you have 9 SDRs cold calling Directors of Benefits and CHROs. how are you giving your reps more at bats? SDRs using TitanX have 6-8 conversations every 50 dials, compared to 1-2 before. we identify the people most likely to answer. no long-term contracts or new tech to implement. open to learning more?
+**Example A: deliverability during an SDR ramp**
+```
+Subject: sdr ramp @ {{company}}
 
-**Example D — Truebill** (`cold-email-archive.txt:539-577`):
-> looks like you just cut the cord which suggests you subscribed to Netflix, Hulu, YouTube Premium. how do you know you're not overpaying for subscriptions you forgot about? built an app it's being used by over 3,000 cord cutters that shows all subscriptions in one place and lets them cancel the ones they don't want with a click. worth a conversation?
+{{first_name}},
+
+You're hiring six SDRs this quarter, and new sending domains usually land in spam for the first few weeks.
+
+A sales team at an HR software company had the same ramp last year. They warmed new inboxes for three weeks before the first sequence, and inbox placement went from 12% to 94%.
+
+Their warm-up schedule is linked below.
+
+- {{sender_first_name}}
+```
+
+**Example B: month-end commissions**
+```
+Subject: month-end commissions
+
+{{first_name}},
+
+End of the month at {{company}}, and lots of commissions to pay.
+
+A RevOps team at a 300-person SaaS company used to paste Excel tabs into Google Sheets to run them. They moved the plan into one shared model, and the monthly run went from five hours to five minutes.
+
+Worth a look before this month's run?
+
+- {{sender_first_name}}
+```
+
+Both need supplied context in strict mode: the hiring signal in `observedSignals`, the peer results in `proofPoints`, and the warm-up schedule in `availableAssets`.
 
 ---
 
 ## Subject line rules
 
-Source: `How_to_write_subject_lines_cold-outbound-archive.txt:1-130` and `cold-email-archive.txt:155-204`.
+Source: `How_to_write_subject_lines_cold-outbound-archive.txt:1-130`, `cold-email-archive.txt:155-204`, and `subject_rules` in `cold-outbound-rules.json`.
 
 **Validator-friendly rules:**
-- ≤ 4 words (subject lines longer than 4 perform worse) (source: `How_to_write_subject_lines_cold-outbound-archive.txt:17-22`)
-- All lowercase, casual register (source: implied throughout, the canon writes "via Amanda" not "Via Amanda")
-- No digits ("save 30%")
+- 1-6 words, at most 48 characters (`subjectWordCount`, `subjectCharCount`)
+- Lowercase-ish, casual register. The first word, acronyms, event-name words and anything after "@" may be capitalized. Title Case Every Word reads like a newsletter (`subjectTitleCase`)
+- Specific to their event or situation: "changeovers @ {{company}}", "fraud sign-off @ {{company}}"
+- No clickbait: no "?", no "!", no urgency ("last chance", "don't miss"), no numbers-as-bait ("save 30%", "10x"). A plain number is fine (`subjectClickbait`)
+- No fake "Re:" or "Fwd:" (`subjectFakeReply`)
 - No social proof in the subject ("How Google uses us")
-- Not a complete sentence — it's a fragment that opens a loop
 
-**canonical patterns:**
-1. **Referral** — "via Amanda", "Bob sent me" (highest open rate, ~95% — but requires a real connection)
-2. **Open loop** — "open to this?", "seen this?", "heard of this?" (peaks curiosity)
-3. **Hobby/affinity drop** — "pancakes", "wine connoisseur" (only if you can tie it back in the body)
-4. **Problem name** — "arthritis?", "low cold email response rates?" (if the problem itself is the hook)
-5. **Job-to-be-done at company** — "comp at Gong", "AE for Mark" (when the noun + name combo is intriguing)
-6. **Where-they-worked / where-they-work** — "Shellyvision → Basecamp" (for recruiter-style outreach)
-7. **The audacity** — "the audacity of this email" (curiosity-bait, must pay off in the body)
-8. **Two-noun riddle / rule of three** — "your streaming service bill", "Abdul + podcast + mother-in-law" (expected + expected + unexpected)
+**Canonical patterns:**
+1. **Topic @ company**: "changeovers @ {{company}}", "chargeback reviews @ {{company}}" (the default)
+2. **Referral**: "via Amanda", "Bob sent me" (highest open rate, ~95%, but requires a real connection)
+3. **Event-specific**: "SCA exceptions panel", "Northgate on the 12th"
+4. **Problem name**: "month-end commissions", "sms resets" (if the problem itself is the hook; no question mark)
+5. **Job-to-be-done at company**: "comp at Gong", "AE for Mark" (when the noun + name combo is specific to them)
+6. **Hobby/affinity drop**: "pancakes", "wine connoisseur" (only if you can tie it back in the body)
 
 **Banned in subject lines:**
 - "Quick question" (in CEB banned list)
-- "Following up", "Checking in"
-- Anything that completes the sentence — leave the loop open
+- "Following up", "Checking in", "Reminder", "Important"
+- Question marks and open-loop bait ("open to this?", "seen this?", "the audacity of this email")
 - Hype: "10x", "transform", "game-changer"
 
 ---
 
-## Illumination question patterns
+## Situation-line patterns
 
-The Think sentence is the hardest part of the framework. these are called **illumination questions** — they "shine a light on a problem so other people can come to their own conclusions" (source: `4t-framework-archive.txt:84-100`).
+The line after the opener is the hardest part of the email. It names their situation and what it costs, as a plain statement. (This section replaces the old required question patterns.)
 
-**Starter templates** (extracted from across all sources):
+**Starter templates:**
 
-1. **"How are you ensuring [bad outcome] doesn't [happen]?"**
-   - "How are you ensuring your wash mitt won't scratch your car?" (4T:78)
-   - "How are you ensuring cold emails don't land in spam?" (4T:188)
-   - "How are you ensuring you're not paying for subscriptions you forgot about?" (4T:107)
+1. **"[Person] said on [source] that [problem], and [cost]."**
+   - "Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up."
 
-2. **"How are you reducing the risk of [bad outcome] caused by [trigger context]?"**
-   - "How are you reducing the risk of plantar fasciitis caused by 10-mile runs?" (4T:91)
+2. **"Your [team] posted [N] [role] roles last month, both for [manual work]."**
+   - "Your fraud team posted two analyst roles last month, both for manual chargeback review."
 
-3. **"How are you dealing with [specific painful current process]?"**
-   - "How are you dealing with the labor-intensive error-prone process of hard pasting Excel pages into Google Sheets running commissions?" (How_to_construct:198-203)
+3. **"You mentioned in your post that [problem] at {{company}}."**
+   - "You mentioned in your post that SCA exceptions sit in three queues at {{company}}."
 
-4. **"How are you [current activity] without [hidden problem]?"**
-   - "How do you know you're not overpaying for subscriptions you forgot about?" (variant) (cold-email-archive:545)
+4. **"[Situation], and [hidden cost]."** (deduction, stated as their likely cost, not as a fact they told you)
+   - "You're hiring six SDRs this quarter, and new sending domains usually land in spam for the first few weeks."
 
-5. **"How are you giving your reps more [resource]?"**
-   - "How are you giving your reps more at bats?" (TitanX example, LinkedIn-CSV)
+5. **"[Session] at [event] covers [their problem]."** (day-of heads-up)
+   - "The SCA exceptions panel this afternoon covers the three-queue problem from your {{company}} post."
 
-6. **"What are you doing to [prevent problem] / [pursue opportunity]?"** (4T:89)
+6. **"End of [period] and [recurring cost]."** (situation trigger when no profile signal exists)
+   - "End of the month at {{company}}, and lots of commissions to pay."
 
-7. **"How are you balancing [competing demand] for [stretch goal]?"**
-   - "How are you balancing work and family life for training for an ironman?" (How_to_poke_the_bear:67-69)
-
-8. **Multiple-choice variant (sales-call version, but adaptable to email)**: "Are you doing A, B, or C?" (How_to_poke_the_bear:65-79)
-   - "How are you recovering failed payments — using an automation, do you have folks reaching out, or are you using an outsourced recovery team?"
-
-9. **"How do you know your [thing] isn't at risk of [bad outcome]?"**
-   - "How do you know your listing isn't at risk of being banned from Zillow?" (LinkedIn-CSV:Sheet1, real-estate poke)
-
-10. **Poke-the-bear (presupposition + neutral question)**: "When you wash your car with one bucket, grit can settle at the bottom, get trapped in your sponge, and scratch your car. How are you dealing with that today?" (LinkedIn-CSV)
-
-**What makes a question fail:**
+**What makes a situation line fail:**
+- It's generic: "Most teams struggle with event ROI." (also a banned generalization opener)
 - It's leading: "Wouldn't you agree that…?" → resistance
-- It betrays the answer: "How are you sending cold emails *that get replies*?" → leading
-- It's about the seller's value prop, not the prospect's reality: "How are you using AI in your outbound?" (vague, marketer-coded)
+- It's about the seller's value prop, not the prospect's reality: "Our AI makes outbound easier."
 - It's a hypothetical: "If you could…" → moon and stars
+- It invents the trigger: a quote, post or hire that was never supplied
+- It stacks questions: "How are you handling X today? What would it mean to halve it?"
 
 ---
 
@@ -203,20 +244,20 @@ The Think sentence is the hardest part of the framework. these are called **illu
 
 Source: `How_to_poke_the_bear_cold-outbound-archive.txt` (full transcript) + reinforcement in `4t-framework-archive.txt:62-95`.
 
-**Definition.** A poke-the-bear question is a question that's *deliberately a little hard to answer* because it surfaces a problem the prospect hasn't fully thought through. The aim: get them to "scratch their head and think 'I'm not sure — what do you mean?'" (source: `How_to_poke_the_bear_cold-outbound-archive.txt:9-13`).
+**Definition.** A poke is a line that surfaces a cost the prospect hasn't fully counted. In the source it is a question that is *deliberately a little hard to answer*, meant to make them think "I'm not sure, what do you mean?" (source: `How_to_poke_the_bear_cold-outbound-archive.txt:9-13`). In the current style the poke is usually a plain statement of their situation and its cost, followed by something useful. A question is optional.
 
 **Mechanics:**
 1. Start with the **trigger context** (a presupposition the prospect will recognize as true).
-2. Ask **how / what** — not yes/no.
-3. Optionally offer **multiple choice** (A, B, or C) — this both makes it easier to answer AND signals you understand how the work actually gets done. (source: `How_to_poke_the_bear_cold-outbound-archive.txt:40-55`)
-4. Make the last option *something they probably haven't tried* — Chris Voss's "illusion of control." (source: `How_to_poke_the_bear_cold-outbound-archive.txt:55-62`)
+2. Name the **cost** in their numbers: hours, hires, shifts, spend, a deadline.
+3. Follow with **one useful thing** (anonymous peer result, short list, heads-up, asset) instead of a question.
+4. If you do ask, ask one soft question on the last line. Multiple-choice questions ("A, B, or C?") belong on a live call, not in a cold note.
 
-**Examples — good pokes:**
-- "I speak with course creators all the time and they tell me they're losing 6-8% of revenue month-over-month from failed credit-card payments. How are you recovering failed payments — automation, folks reaching out, or an outsourced recovery team?" (source: `How_to_poke_the_bear_cold-outbound-archive.txt:23-37`)
-- "When you wash your car with one bucket, grit can settle at the bottom, get trapped in your sponge, and scratch your car. How are you dealing with that today?" (source: LinkedIn-CSV)
-- "How do you know your listing isn't at risk of being banned from Zillow?" (LinkedIn-CSV)
+**Examples: good pokes**
+- "Course creators tell us they lose 6-8% of monthly revenue to failed card payments." (statement form of `How_to_poke_the_bear_cold-outbound-archive.txt:23-37`)
+- "When you wash your car with one bucket, grit settles at the bottom, gets trapped in your sponge, and scratches the paint." (source: LinkedIn-CSV, statement form)
+- "Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes." (gold example)
 
-**Anti-pattern — bad pokes:**
+**Anti-pattern: bad pokes**
 - ❌ "How are you handling outbound?" (too vague, no presupposition, no specific pain surfaced)
 - ❌ "Are you happy with your current solution?" (yes/no leading)
 - ❌ "Wouldn't it be great if…" (hypothetical / leading)
@@ -231,41 +272,40 @@ Compiled from `Get_replies_for_cold_emails_cold-outbound-archive.txt`, `How_to_a
 ### The three secret questions (Get_replies transcript:6-58)
 Every prospect silently asks three questions. Each "no" is game over.
 1. **Should I pay attention?** (sender + subject + first 18 words)
-2. **Is this interesting?** (body — does it shine a light on a problem they have?)
-3. **Should I respond?** (CTA — is the ask reasonable?)
+2. **Is this interesting?** (body: does it name a problem they have and hand them something useful?)
+3. **Should I respond?** (is the ask, if any, small and earned?)
 
-Reverse-engineer to a yes on all three.
+Reverse-engineer to a yes on all three. A note with no ask can still earn a reply on its own.
 
 ### Congruence / call-out for follow-ups (How_to_ask_question:1-58)
-Borrowed from the Chicago restaurant story. When someone expressed interest and ghosted, you can subtly invoke **congruence** — humans don't like feeling inconsistent with what they said. Useful in nudge / follow-up touches. the source doesn't show the literal email, but the principle applies as: *reference the prior commitment-shaped interaction without scolding*.
+Borrowed from the Chicago restaurant story. When someone expressed interest and ghosted, you can subtly invoke **congruence**: humans don't like feeling inconsistent with what they said. Useful in nudge / follow-up touches. The source doesn't show the literal email, but the principle applies as: *reference the prior commitment-shaped interaction without scolding*.
 
-### Soft opt-out CTAs (lean-back, "Regina-ish")
-The CTA should feel *un-needy*. Source: `cold-email-archive.txt:646-672`.
+### Soft asks
+The ask should feel *un-needy* and earned by what came before it. Source: `cold-email-archive.txt:646-672`; gold example.
 
-canonical lean-back closers:
-- "Worth a look sometime, no rush. End of Q4, I know you're probably busy, timing's probably off, but worth a look sometime."
-- "Worth a peek sometime?"
-- "Open to learning more?"
-- "Worth an exchange?"
+Soft asks:
+- "Worth a coffee there?" (after "We'll both be at ...")
+- "Worth a look?" / "Worth a read?" / "Worth a skim?"
+- "Worth a look before you fill the roles?"
+- "Open to connecting?" (LinkedIn connection request)
+
+Or no ask: end on the useful thing and sign off.
 
 ### Event-specific ask posture
-Event outbound should usually earn **one** event-route ask when the sender actually has presence or availability. Good:
+Event outbound should usually earn **at most one** event-route ask, and only when the sender actually has presence or availability. Good:
 
-- "Worth coffee at Money20/20 if this is already on your audit list?"
-- "Worth a quick conversation at Black Hat if rule ownership is already on your SOC2 list?"
+- "We'll both be at Money20/20 on the 3rd. Worth a coffee there?"
+- "I'll be at the panel too. Worth a hello after?"
 
-This is different from forcing the event into every CTA. The buyer's reason to care is still their work, risk, or cost of inaction. The event is only the route. If attendance, sponsorship, booth/table, side-event, or coffee availability is unknown, do not use meetup CTAs. Use a buyer-timing CTA and say in the research brief that no event-specific meetup ask was used because logistics were not supplied.
+This is different from forcing the event into every CTA. The buyer's reason to care is still their work, risk, or cost of inaction. The event is only the route. If attendance, sponsorship, booth/table, side-event, or coffee availability is unknown, do not use meetup lines (strict mode requires `senderAttending: true`). Use a buyer-timing ask or no ask, and say in the research brief that no event-specific meetup ask was used because logistics were not supplied.
 
 ### Soft opt-out language for negative-reply / opt-out paths
-the source doesn't use the literal "or tabled?" / "or ignore?" phrasing in the source materials I sampled, but the **principle** is identical: give the prospect an easy out so they don't feel cornered. CSV evidence: phrases like "feel free to ignore", "no big deal", "no rush" appear; "would you be open" appears 16x.
+The source doesn't use literal "or tabled?" / "or ignore?" phrasing in the materials sampled, but the **principle** holds: give the prospect an easy out so they don't feel cornered. CSV evidence: phrases like "feel free to ignore", "no big deal", "no rush" appear; "would you be open" appears 16x.
 
-Recommended skill-level patterns (adapted from permission-based voice but not literally his):
-- "Worth a look — or table for now?"
-- "Open to learning more, or not the right time?"
-- "Want a 2-minute video walking through it, or ignore?"
+In the current style the easiest out is no ask at all. When an ask is used, keep it to one short question with no second clause ("Worth a look?"). Don't stack an opt-out onto it ("Worth a look, or table for now?" is two asks in one line).
 
 ### PS line
-Source: `cold-email-archive.txt:716-731`. A PS line that contains personalization that didn't fit the body increases reply rates. Useful for: a relevant LinkedIn post you read, a hobby, a mutual connection. Keep ≤ 1 sentence.
+Source: `cold-email-archive.txt:716-731`. The source found that a PS line with personalization that didn't fit the body increases reply rates. In the current style nothing goes after the "- Name" sign-off, so put that detail in the body as its own short line instead of a PS.
 
 ### Length compression
 Brain can't comprehend many ideas at once: **isolate one problem per email; chain problems across the sequence** (source: `cold-email-archive.txt:758-789`). Triathlon-coach example: don't pitch swim + bike + run + nutrition + mental in one email. Use one per touch, sequenced.
@@ -279,7 +319,7 @@ Source: `cold-outbound-archive_JTBD_Framework_for_Interviews.pdf`, full document
 ### Core insight
 "The best sales copy you'll ever write has already been written. Not by you. By your customers." (source: JTBD-pdf:p3)
 
-The skill should use JTBD interviews (or proxies — case studies, G2 reviews, customer Slack messages) to mine **buying language** word-for-word, instead of inventing marketing-speak.
+The skill should use JTBD interviews (or proxies: case studies, G2 reviews, customer Slack messages) to mine **buying language** word-for-word, instead of inventing marketing-speak.
 
 ### The seven-stage timeline (JTBD-pdf:p4-5)
 For every persona × buying decision:
@@ -305,42 +345,50 @@ For every persona × buying decision:
 When the skill builds personas for an ICP, each persona should carry:
 - A **push** ("end of month, lots of commissions to pay" / "another conference and the booth is dead")
 - A **pull** (specific better-future state)
-- A **habit** (the current crappy workaround — usually spreadsheet/manual)
-- An **anxiety** (objection to overcome — "even if you have an accountant")
+- A **habit** (the current crappy workaround, usually spreadsheet/manual)
+- An **anxiety** (objection to overcome: "even if you have an accountant")
 
-These four forces feed directly into the 4T framework:
-- Push → Trigger context
-- Habit → Illumination question topic
-- Pull → Third-party validation outcome
-- Anxiety → Inline objection-handler ("even if X")
+These four forces feed directly into the gold example shape:
+- Push → their situation line
+- Habit → the cost named in that line ("you're adding a weekend shift to keep up")
+- Pull → the anonymous peer result
+- Anxiety → the inline objection-handler ("without the extra shift")
 
 ### Tips the canon stresses (JTBD-pdf:p5)
-- **Don't ask** "What features do you want?" — ask "When was the last time you struggled with this?"
-- **Avoid hypotheticals** — stick to what they've actually done
-- **Silence is your friend** — let them fill it
+- **Don't ask** "What features do you want?" Ask "When was the last time you struggled with this?"
+- **Avoid hypotheticals**: stick to what they've actually done
+- **Silence is your friend**: let them fill it
 
 ---
 
 ## Channel-specific length rules
 
-Reference table per touch type. All ranges derived from canon material + platform constraints.
+Reference table per touch type, matching `channel_length_rules` in `cold-outbound-rules.json`. Every touch also follows `readability_rules`: one thought per line, at most ~32 words per line and ~30 words per sentence.
 
-| Touch type | Word range | Sentence range | Source / rationale |
+| Touch type | Word range | Max sentences | Source / rationale |
 |---|---|---|---|
-| **Cold email (first touch)** | 50-100 | 3-4 (max 5) | Canon: "literally four to five sentences" (cold-email-archive:561-563); CEB |
-| **Cold email (follow-up #2)** | 40-90 | 3-4 | Slightly shorter. the canon allows visual / image / metaphor in #2 (cold-email-archive:826-840) |
-| **Cold email (follow-up #3+)** | 25-60 | 2-3 | Pattern interrupts (lumpy mail, video, embedded graphic) |
-| **LinkedIn connection request** | 20-35 (max ~200 chars) | 1-2 | LinkedIn free-tier 200-char ceiling. Must include a direct connection ask such as "Open to connecting?" or "Worth connecting?" |
-| **LinkedIn DM (post-connect)** | 50-120 | 3-5 | LinkedIn 1300-char ceiling allows up to ~200 words but the cadence is shorter. The canon-approved DM example is 32 words. Default: 50-120. |
-| **LinkedIn day-of nudge** | 30-60 | 2-3 | Short, time-sensitive, references concrete time/place. Tone matches the canon's lean-back CTAs. |
-| **Post-event LinkedIn message** | 40-90 | 2-4 | "It was great meeting at X — saw you mentioned Y in our chat — worth a follow-up?" pattern |
+| **Cold email (first touch)** | 30-110 | 7 | Gold example: about 80 words on four short lines plus opener and sign-off |
+| **Cold email (follow-up #2)** | 20-90 | 6 | One new useful thing per follow-up; shorter than the first touch |
+| **Cold email (follow-up #3+)** | 15-70 | 5 | A heads-up or a short list. No re-pitch |
+| **LinkedIn connection request** | 8-40 (max 200 chars) | 3 | LinkedIn free-tier 200-char ceiling. A tiny ask ("Open to connecting?") or none |
+| **LinkedIn DM (post-connect)** | 20-90 | 6 | Same shape as an email, without the subject or sign-off requirement |
+| **LinkedIn day-of nudge** | 12-60 | 4 | A heads-up read on a phone between sessions; tie it to a concrete session, time or place |
+| **Post-event follow-up** | 20-90 | 6 | Lead with something useful from or about the event. No "hope the event went well" |
 
-### LinkedIn DM canonical example (canonical annotation)
-> "Josh, looks like your podcast episodes are under five minutes. Do you ever do long form interviews? If so, are there any conditions under which you'd consider hiring someone to edit them?"
->
-> the canon's gloss: *"No filler. No agenda. A gentle knock. They noticed something. Asked a question with humble curiosity. And left space for reflection. That's the essence of mindful outreach. No convincing. No pushing. No begging. An open hand, not a clenched fist."* (source: LinkedIn-CSV)
+### LinkedIn DM example (current style)
+```
+{{first_name}},
 
-This is the gold-standard template for LinkedIn DMs across the entire skill.
+You mentioned in your post that SCA exceptions sit in three queues at {{company}}.
+
+A payments team at a European neobank mapped which team owns each exception type, and audit prep went from two weeks to three days.
+
+Their one-page owner map is linked below if it helps.
+
+- Maya
+```
+
+Their situation from their own post, an anonymous peer result, a useful asset, no ask. The source's DM tone ("A gentle knock. They noticed something... And left space for reflection.", source: LinkedIn-CSV) still applies; its original example stacked two questions, which the current rules no longer allow.
 
 ---
 
@@ -365,26 +413,26 @@ This is the gold-standard template for LinkedIn DMs across the entire skill.
 | % sentences ≤ 5 words | 49% |
 | % sentences ≤ 10 words | 78% |
 
-**Implication for skill:** the canon writes in *short, punchy sentences*. Half his sentences are ≤5 words. Validator could enforce **median sentence length ≤ 12 words** for any canon-flavored output.
+**Implication for skill:** the canon writes in *short sentences*. Half his sentences are ≤5 words. The skill enforces this through `readability_rules` (at most ~32 words per line, ~30 words per sentence, one thought per line) rather than a median sentence-length cap.
 
 ### Phrases the canon uses repeatedly (frequency in 1998-post corpus)
-- **"feels like"** — 122 (presupposition / labeling, Chris Voss style)
-- **"open to"** — 59 (CTA: "open to learning more?", "open to a chat?")
-- **"seems like"** — 55
-- **"looks like"** — 44 (preferred trigger opener: "looks like you're using…")
-- **"poke the bear"** — 66 (the technique itself)
-- **"commission breath"** — 32 (the metaphor for biased seller speech)
-- **"curiosity"** — 137
-- **"neutral question"** — 17
-- **"it seems like"** — 24
-- **"would you be open"** — 16
-- **"shine a light"** — 12
-- **"zone of resistance"** — 10
-- **"scratch their head"** — 6
-- **"no rush"** — 5 (lean-back marker)
-- **"low-pressure"** / **"low pressure"** — 7
-- **"open to learning more"** — 7
-- **"slumps"** — 7
+- **"feels like"**: 122 (presupposition / labeling, Chris Voss style)
+- **"open to"**: 59 (CTA: "open to learning more?", "open to a chat?")
+- **"seems like"**: 55
+- **"looks like"**: 44 (preferred trigger opener: "looks like you're using…")
+- **"poke the bear"**: 66 (the technique itself)
+- **"commission breath"**: 32 (the metaphor for biased seller speech)
+- **"curiosity"**: 137
+- **"neutral question"**: 17
+- **"it seems like"**: 24
+- **"would you be open"**: 16
+- **"shine a light"**: 12
+- **"zone of resistance"**: 10
+- **"scratch their head"**: 6
+- **"no rush"**: 5 (soft-ask marker)
+- **"low-pressure"** / **"low pressure"**: 7
+- **"open to learning more"**: 7
+- **"slumps"**: 7
 
 ### Phrases the canon never (or almost never) uses
 Searched the full corpus; counts here are total occurrences across 1998 posts. Treat anything ≤ 3 hits as effectively never.
@@ -402,7 +450,7 @@ Searched the full corpus; counts here are total occurrences across 1998 posts. T
 | "robust" | 0 | Never |
 | "scalable" | 0 | Never |
 | "seamless" | 4 | A few, all ironic |
-| "10x" | 4 | Always in *opposition* — "if I could 10x your revenue" as anti-example |
+| "10x" | 4 | Always in *opposition*: "if I could 10x your revenue" as anti-example |
 | "game-changer" | 0 | Never |
 | "revolutionary" | 1 | Ironic |
 | "drive results" | 0 | Never |
@@ -410,92 +458,122 @@ Searched the full corpus; counts here are total occurrences across 1998 posts. T
 **Recommendation: extend CEB banned-phrase list with**: `world-class`, `industry-leading`, `cutting-edge`, `best-in-class`, `robust`, `scalable`, `seamless`, `drive results`, `move the needle`, `bandwidth`, `next-gen`, `mission-critical`, `paradigm shift`. Most are already there; cross-reference and dedupe.
 
 ### Conflicts with current CEB banned list
-The current CEB bans these phrases — but the canon's author uses them, sometimes regularly. Recommendation: **keep banned in skill output** (the CEB list is additive on top of the natural register), but be aware:
+The current CEB bans these phrases, but the canon's author uses them, sometimes regularly. Recommendation: **keep banned in skill output** (the CEB list is additive on top of the natural register), but be aware:
 
 | Phrase | CEB status | the corpus hits | Recommendation |
 |---|---|---|---|
 | "happy to" | Banned | 3 | Keep banned for "happy to send/share/chat"; a bare "happy to" is fine but rare. Validator pattern: ban only `happy to (send\|share\|chat\|connect\|jump\|hop)`. |
-| "no pressure" | Banned | 2 | Keep banned in opener position. the canon uses "low-pressure" (7) as adjective — distinct. |
-| "—" (em-dash) | Banned per workspace `CLAUDE.md` | 382 in the corpus | Keep banned in agent output (workspace policy wins). permission-based voice survives via comma/period substitution. |
+| "no pressure" | Banned | 2 | Keep banned in opener position. the canon uses "low-pressure" (7) as adjective, which is distinct. |
+| em dash (U+2014) | Banned by house style | 382 in the corpus | Keep banned in output. The voice survives via comma/period substitution. |
 
-### Stylistic markers to preserve
-- **Sentence fragments are OK** — the canon ends posts with fragments constantly ("Less force, more flow.")
-- **Two-line "rule of three" ladders** — "Pushes. Convinces. Begs."
-- **Negation lists** — "No convincing. No pushing. No begging."
-- **The contrast pivot** — "Not X. Y." or "X isn't Y. It's Z."
-- **First-person plural "we"** — sparingly, only when including the reader in the conclusion ("we've all been Larry")
+### Stylistic markers
+- **Sentence fragments are OK**: the canon ends posts with fragments constantly ("Less force, more flow.")
+- **Short lines with white space**: one thought per line carries straight into outreach
+- **Post-only devices**: two-line "rule of three" ladders ("Pushes. Convinces. Begs."), negation lists ("No convincing. No pushing. No begging.") and contrast pivots ("X isn't Y. It's Z.") are the source's *post* style. Keep them out of outreach copy, where they read as slogans.
+- **First-person plural "we"**: sparingly, only when including the reader ("We'll both be at Northgate Packaging Expo on the 12th.")
 
 ---
 
 ## Canonical "should pass" examples per touch type
 
-These are the **eval ground-truth** examples. The skill's output should score high on similarity to these.
+These are the **eval ground-truth** examples, mirrored from `pass_examples` in `cold-outbound-canonical-examples.json`. The skill's output should score high on similarity to these. Each one carries the supplied context (signals, proof points, assets, attendance) that makes its claims true in strict mode.
 
-### Cold email — first touch (4T framework)
+### Cold email: first touch
 
-**Pass #1 — Warmbox (4T canonical)**
-> Subject: cold emails in spam?
->
-> noticed you're hiring SDRs which suggests you might be sending lots of cold emails. how are you ensuring cold emails don't land in spam? Google and Salesforce are using us to deliver 94% of cold emails to inboxes compared to 12% before. it involves a warm-up tool that raises your inbox reputation. open to taking a look?
->
-> *Source pattern: 4T transcript reconstructed; CTA normalized to current style.* Word count: 61. Sentences: 4. Pronouns: you/your=4, we/our=1, I=0. Pronoun ratio: pass.
+**Pass #1: the gold example (Halden Foods)**
+```
+Subject: changeovers @ {{company}}
 
-**Pass #2 — CaptivateIQ (How_to_construct canonical)**
-> Subject: end of month
->
-> Steve — end of the month and lots of commissions to pay. curious how are you dealing with the labor-intensive error-prone process of hard pasting Excel pages into Google Sheets running commissions? Gong is using CaptivateIQ to run monthly commissions in 5 minutes instead of 5 hours. no rebuilding individual Google Sheets, manual entry, or customizing reports. worth the conversation?
->
-> *Source: How_to_construct_an_effective_cold_email_cold-outbound-archive.txt, full email reconstructed.* Word count: 64. Sentences: 4.
+{{first_name}},
 
-**Pass #3 — TitanX (canonical LinkedIn 4T post)**
-> Pete — looks like you have 9 SDRs cold calling Directors of Benefits and CHROs. how are you giving your reps more at bats? SDRs using TitanX have 6-8 conversations every 50 dials, compared to 1-2 before. we identify the people most likely to answer. no long-term contracts or new tech to implement. open to learning more?
->
-> *Source: LinkedIn-CSV. literal canonical example.* Word count: 70.
+Ines said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up.
 
-**Pass #4 — Truebill (Lavender Live canonical)**
-> Subject: subscriptions
->
-> looks like you just cut the cord, which suggests you're subscribed to Netflix, Hulu, and YouTube Premium. how do you know you're not overpaying for subscriptions you forgot about? built an app being used by over 3,000 cord-cutters that shows all your subscriptions in one place and lets you cancel the ones you don't want with a click. typically saves $23/month. worth a look?
->
-> *Source: cold-email-archive:539-577.* Word count: 67.
+A snack maker in Ohio had the same problem last year. They started staging film and labels before the line stopped, and changeovers dropped to 35 minutes without the extra shift.
 
-**Pass #5 — Solopreneur tax (Lavender Live, presupposition + label)**
-> Josh — it looks like you're self-employed in Boca Florida. if you make over 75K a year, you're probably overpaying taxes even if you have an accountant. it involves some tweaks to the tax laws that are only available to solopreneurs that most general accountants aren't aware of. worth an exchange?
->
-> *Source: cold-email-archive:339-366. Real cold email the canon received and praised.* Word count: 53.
+Their two-page changeover checklist is attached.
+
+We'll both be at Northgate Packaging Expo on the 12th. Worth a coffee there?
+
+- Megan
+```
+*The bar.* Their words and cost on line one, an anonymous peer result, a useful attachment, one earned soft ask, "- Name".
+
+**Pass #2: fintech peer result**
+```
+Subject: chargeback reviews @ {{company}}
+
+{{first_name}},
+
+Your fraud team posted two analyst roles last month, both for manual chargeback review.
+
+A fintech team at Money20/20 last year was hiring for the same work. They moved low-value disputes to auto-accept rules, and the review queue dropped by half without new hires.
+
+The rule set they started with is linked below.
+
+Worth a look before you fill the roles?
+
+- Maya
+```
+*Peer proof without naming the customer.* The hiring signal is sourced; the ask is soft and tied to their decision.
+
+### Cold email: follow-up (no ask)
+```
+Subject: dispute rules @ {{company}}
+
+{{first_name}},
+
+One thing that came up after those auto-accept rules went live: disputes under 25 euros were most of the volume and almost none of the losses.
+
+That split is worth checking in your own queue before the next hiring round.
+
+- Maya
+```
+*Pure value.* No ask, no "just following up". A useful observation stands on its own.
 
 ### LinkedIn connection request (≤200 chars)
 
-**Pass #1 — Podcast editing (adapted to connection request format)**
-> Josh, looks like your podcast episodes are under five minutes, which made me wonder about the long-form interview workflow. Open to connecting?
->
-> *Source pattern: LinkedIn-CSV.* 20 words / 128 chars. Notice: trigger ("under five minutes") plus a direct connection ask. Connection requests must not end as observations.
+**Pass #1: sourced signal, tiny ask**
+> {{first_name}}, your post on moving SCA exceptions into one queue at {{company}} was the clearest take on it this year. Open to connecting?
 
-**Pass #2 — Hypothetical fintech AE prospecting**
-> Avi, hiring AEs into a SOC2 vertical usually exposes the pricing-model ramp gap before the first renewal conversation. Open to connecting?
->
-> 21 words / ~120 chars.
+**Pass #2: no ask**
+> {{first_name}}, saw {{company}} is hiring for instant-payment fraud ahead of Money20/20 Europe. Good luck with the build-out.
 
-### LinkedIn DM (post-connect, 50-120 words)
+### LinkedIn DM (post-connect)
+```
+{{first_name}},
 
-**Pass #1 — Adapted Truebill DM**
-> Thanks for connecting, Pete. saw on your profile you just moved off cable. probably means you're juggling Netflix, Hulu, YouTube Premium, maybe Spotify too. quick question — how do you know you're not paying for subscriptions you forgot about? we built an app used by 3,000+ cord-cutters that shows everything in one place and cancels with a click. typically catches $23/month in forgotten subs. worth a peek?
->
-> 70 words.
+You mentioned in your post that SCA exceptions sit in three queues at {{company}}.
 
-### LinkedIn day-of nudge (30-60 words)
+A payments team at a European neobank mapped which team owns each exception type, and audit prep went from two weeks to three days.
 
-**Pass #1 — RSA day-of**
-> Pete, running our identity-verification roundtable today at 4pm at the Marriott bar (a block from Moscone West). Eight CISOs already RSVP'd, room for two more, and help-desk reset friction is the focus. Worth a seat?
->
-> 36 words. Use this only when the user supplied the roundtable, time, place, and RSVP count.
+Their one-page owner map is linked below if it helps.
 
-### Post-event follow-up (40-90 words)
+- Maya
+```
 
-**Pass #1 — Black Hat post-event**
-> Pete, appreciated your take on phishing-resistant MFA at the Friday breakfast. you mentioned the rollout to your help desk was the friction point. how are you keeping the help desk from defaulting back to SMS resets? we've seen Auth0 plus a 30-second runbook get adoption from 40% to 92%. Worth looking into?
->
-> 56 words. Contains: post-event hook + illumination question + 3rd-party validation + clear lean-back CTA.
+### LinkedIn day-of nudge
+```
+{{first_name}},
+
+The SCA exceptions panel this afternoon covers the three-queue problem from your {{company}} post.
+
+I'll be at the panel too. Worth a hello after?
+```
+Use the meetup line only when the sender is attending.
+
+### Post-event follow-up
+```
+Subject: sms resets @ {{company}}
+
+{{first_name}},
+
+The help-desk track at Black Hat kept landing on one point: SMS fallback is where phishing-resistant MFA rollouts stall.
+
+The runbook from that track for retiring SMS resets is attached, in case it helps your rollout.
+
+- Pete
+```
+Leads with something useful from the event. No "hope the event went well".
 
 ---
 
@@ -503,51 +581,86 @@ These are the **eval ground-truth** examples. The skill's output should score hi
 
 Each example below should be flagged by the validator or scored low by the eval judge. Annotations explain *why*.
 
-### Fail #1 — moon and stars
+### Fail #1: moon and stars
 > Subject: 10x your pipeline
 >
 > Hi Pete, hope this finds you well! If I could 10x your outbound pipeline in the next 90 days, would you be interested? We're the industry-leading platform that's revolutionizing the way modern revenue teams unlock their growth potential. Happy to share a quick 15-min demo at your convenience!
 >
-> **Failures:** "10x" in subject, "hope this finds you well" (banned), leading question ("would you be interested"), self-praise ("industry-leading", "revolutionizing"), buzzword stack ("platform", "unlock", "growth potential"), pitchy CTA ("15-min demo"), exclamation marks, "happy to" cliché. Eight separate violations.
+> **Failures:** "10x" in subject, "Hi" opener, "hope this finds you well" (banned), leading question ("would you be interested"), self-praise ("industry-leading", "revolutionizing"), buzzword stack ("platform", "unlock", "growth potential"), meeting grab ("15-min demo"), exclamation marks, "happy to" cliché, no "- Name" sign-off.
 
-### Fail #2 — irrelevant trigger
+### Fail #2: irrelevant trigger
 > Subject: Florida State!
 >
-> Hey Josh — noticed you went to Florida State University. how are you ensuring cold emails don't land in spam? Warmbox helps with deliverability. want to meet?
+> Hey Josh, noticed you went to Florida State University. how are you ensuring cold emails don't land in spam? Warmbox helps with deliverability. want to meet?
 >
-> **Failures:** Trigger and Think have nothing to do with each other (S1). The 4T framework collapses if the Trigger doesn't ladder to the problem. the canon calls this out explicitly (4T:199-204).
+> **Failures:** The opener has nothing to do with the problem (S1). The canon calls this out explicitly (`4t-framework-archive.txt:199-204`). Also "Hey" opener, "!" in the subject, a meeting ask, no sign-off.
 
-### Fail #3 — multi-problem mash
+### Fail #3: multi-problem mash
 > Subject: outbound
 >
 > looks like you're hiring SDRs. how are you ensuring deliverability, dialer connect rates, LinkedIn reply rates, AE handoff quality, and rep ramp time? Warmbox does inbox warm-up, Orum does parallel dial, Apollo does prospecting, Gong does coaching, and we tie it all together. interested?
 >
-> **Failures:** Five problems crammed in (H19). Brain can't compute. Pick one. (cold-email-archive:758-773)
+> **Failures:** Five problems crammed in (H19). Brain can't compute. Pick one. (cold-email-archive:758-773). Also two questions and a wall of text.
 
-### Fail #4 — pitchy CTA
+### Fail #4: pitchy CTA
 > looks like your team is doubling. how are you ensuring cold emails land in inboxes? Warmbox helps Google and Salesforce hit 94% inbox placement. *Can we book 30 minutes on your calendar this week?*
 >
-> **Failures:** CTA is needy / direct meeting ask (H9, S6). The 4T framework dies on the last sentence. Replace with "worth a look?"
+> **Failures:** Meeting grab (H9, S6), named customers (H26), two questions (H24). Replace the ask with "Worth a look?" or drop it, and make the peer anonymous.
 
-### Fail #5 — leading / yes-or-no
+### Fail #5: leading / yes-or-no
 > looks like you're hiring SDRs. *would you agree that getting cold emails into the inbox is critical to your team's success?* Warmbox solves it. interested?
 >
 > **Failures:** Leading question ("would you agree…"), value-prop framing instead of neutral problem framing (S2). The bear is not poked; the bear is shoved.
 
-### Fail #6 — gated asset
+### Fail #6: gated asset
 > looks like you're hiring SDRs. we built a deliverability checklist used by 200+ teams. *Want me to send it over?*
 >
-> **Failures:** Gating language (H17). the doctrine: attach or link the asset, never gate. (CEB)
+> **Failures:** Gating language (H17). The doctrine: attach or link the asset, never gate. (CEB)
 
-### Fail #7 — defensive opener
-> *Not a pitch — no strings attached, just thought you might find this useful.* looks like you're hiring SDRs. how are you ensuring cold emails don't land in spam?
+### Fail #7: defensive opener
+> *Not a pitch, no strings attached, just thought you might find this useful.* looks like you're hiring SDRs. how are you ensuring cold emails don't land in spam?
 >
 > **Failures:** Defensive throat-clearing (H18). Telegraphs "I am about to pitch you." Cut it.
 
-### Fail #8 — LinkedIn connection request bloat
+### Fail #8: LinkedIn connection request bloat
 > Hi Pete, my name is Anna and I'm a sales development representative at Warmbox. We help cold-email teams achieve 94% inbox placement, dramatically improving their pipeline conversion. We've worked with Google, Salesforce, and over 200 other companies in the SaaS vertical. I'd love to connect and discuss how we might be able to help your team. Looking forward to hearing back!
 >
-> **Failures:** Way over 200 chars (~370 chars). Self-introduction ("my name is", "I'm a sales development representative"). Pitch-shaped. Buzzword stack. (H14)
+> **Failures:** Way over 200 chars (~370 chars). Self-introduction ("my name is", "I'm a sales development representative"). Named customers. Pitch-shaped. Buzzword stack. (H14, H26)
+
+### Fail #9: fake reply subject
+> Subject: Re: our chat
+>
+> **Failures:** Fake "Re:" on a first touch (H3, `subjectFakeReply`). The body can be fine; the subject alone fails it.
+
+### Fail #10: named customer proof
+> Revolut and Monzo cut their review queues in half with our auto-accept rules.
+>
+> **Failures:** Names customers (H26, `namedCustomerProof`). Rewrite as "A fintech team at Money20/20 last year..." from a supplied proof point.
+
+### Fail #11: "Best regards" and a title block
+> Worth a look before you fill the roles?
+>
+> Best regards,
+> Maya Patel
+> Head of Partnerships, Northstar Ledger
+>
+> **Failures:** Banned closing and no "- Name" on the last line (H23, `bannedClosing`, `missingSignoff`). End with "- Maya".
+
+### Fail #12: wall of text
+> One 60-word sentence that carries the signal, the peer result and the asset in a single paragraph.
+>
+> **Failures:** Not phone-readable (H25, `wallOfText`, `longSentence`). Split into one thought per line.
+
+### Fail #13: stacked questions and a meeting grab
+> How are you handling manual chargeback review today?
+>
+> What would it mean to halve that queue?
+>
+> Does Tuesday at 2pm work for a 15-minute call?
+>
+> **Failures:** Three questions (H24, `tooManyQuestions`) and a time-slot meeting grab (H9, `meetingGrab`).
+
+The full fail set, including the lazy-generalization openers ("most teams...", "almost nobody..."), lives in `fail_examples` in `cold-outbound-canonical-examples.json`.
 
 ---
 
@@ -557,86 +670,62 @@ Each example below should be flagged by the validator or scored low by the eval 
 
 A condensed `~600-800 word` block in the skill's system prompt with:
 
-- The 4T framework (Trigger → Think → Third-party → Talk?), one sentence each, with pattern templates
+- The gold example, full text, with the eight "what makes it the bar" points
 - The "biased seller / commission breath / zone of resistance" psychological frame as the *why*
-- Top 5 illumination-question templates (the "How are you…" patterns)
-- The lean-back CTA phrasebook ("worth a look?" / "open to learning more?" / "worth an exchange?")
-- 2 canonical pass examples (Warmbox + TitanX) — full text — as in-context demonstrations
+- Top 5 situation-line templates
+- The soft-ask phrasebook ("Worth a coffee there?" / "Worth a look?" / "Worth a read?"), plus the reminder that no ask is often best
+- 2 more canonical pass examples (fintech peer result + no-ask follow-up) as in-context demonstrations
 - 1 canonical fail example (moon-and-stars) annotated with what makes it fail
-- Channel-specific length table
+- Channel-specific length table and the phone-readability rule
 
 The system prompt should NOT include:
 - The full transcripts (too long)
 - The CSV statistics (validator territory)
 - The buzzword list (validator territory)
 
-### 2. NEW validator rules
+### 2. Validator rules
 
-Add to `cold-email-benchmarks.json` or a new `cold-outbound-rules.json`:
+These live in `cold-outbound-rules.json` and are merged with `cold-email-benchmarks.json` by the validator. Abridged shape:
 
 ```jsonc
 {
   "channel_length_rules": {
-    "cold_email_first_touch": { "min_words": 50, "max_words": 100, "min_sent": 3, "max_sent": 5 },
-    "cold_email_followup_2": { "min_words": 40, "max_words": 90, "min_sent": 3, "max_sent": 4 },
-    "cold_email_followup_3plus": { "min_words": 25, "max_words": 60, "min_sent": 2, "max_sent": 3 },
-    "linkedin_connection_request": { "max_chars": 200, "max_words": 35, "max_sent": 2 },
-    "linkedin_dm_post_connect": { "min_words": 50, "max_words": 120, "min_sent": 3, "max_sent": 5 },
-    "linkedin_day_of_nudge": { "min_words": 30, "max_words": 60, "min_sent": 2, "max_sent": 3 },
-    "post_event_followup": { "min_words": 40, "max_words": 90, "min_sent": 2, "max_sent": 4 }
+    "cold_email_first_touch": { "min_words": 30, "max_words": 110, "max_sent": 7 },
+    "cold_email_followup_2": { "min_words": 20, "max_words": 90, "max_sent": 6 },
+    "cold_email_followup_3plus": { "min_words": 15, "max_words": 70, "max_sent": 5 },
+    "linkedin_connection_request": { "min_words": 8, "max_words": 40, "max_chars": 200, "max_sent": 3 },
+    "linkedin_dm_post_connect": { "min_words": 20, "max_words": 90, "max_sent": 6 },
+    "linkedin_day_of_nudge": { "min_words": 12, "max_words": 60, "max_sent": 4 },
+    "post_event_followup": { "min_words": 20, "max_words": 90, "max_sent": 6 }
   },
-  "median_sentence_length_max": 12,
-  "additional_banned_phrases": [
-    "would you be interested",
-    "if I could",
-    "wouldn't you agree",
-    "we're the best",
-    "we're the only",
-    "industry-leading",
-    "world-class",
-    "best-in-class",
-    "cutting-edge",
-    "robust",
-    "scalable",
-    "seamless",
-    "drive results",
-    "move the needle",
-    "next-gen",
-    "mission-critical",
-    "paradigm shift",
-    "book a call",
-    "schedule a meeting",
-    "calendar link",
-    "15 minutes",
-    "30 minutes",
-    "quick demo",
-    "happy to send",
-    "happy to share",
-    "happy to chat"
-  ],
+  "readability_rules": { "max_words_per_line": 32, "max_sentences_per_line": 2, "max_words_per_sentence": 30 },
+  "subject_rules": { "min_words": 1, "max_words": 6, "max_chars": 48, "fake_reply_prefix_regex": "...", "clickbait_regex": "..." },
+  "greeting_rules": { "opener_regex": "^\\s*\\{\\{first_name\\}\\},", "email_opener_own_line": true },
+  "signoff_rules": { "required_for_channels": ["email"], "signoff_regex": "^-\\s?...$" },
+  "ask_rules": { "max_questions": 1, "ask_must_be_last_line": true, "cta_types_allowed": ["make_offer", "ask_for_interest", "none"] },
+  "peer_proof_rules": { "named_customer_regex": "..." },
+  "observed_signal_regexes": ["..."],
+  "event_presence_regex": "...",
   "leading_question_pattern": {
-    "regex": "\\b(if I could|wouldn'?t you|don'?t you think|would you be interested)\\b",
+    "regex": "\\b(if i could|if i told you|wouldn'?t you|don'?t you think|do you want more|would you be interested|would you be open to|would you agree)\\b",
     "fail": true
-  },
-  "illumination_question_required": {
-    "applies_to": ["cold_email_first_touch", "linkedin_dm_post_connect"],
-    "regex": "\\b(how|what|why)\\s+(are|do|is)\\s+you",
-    "min_count": 1
   }
 }
 ```
 
-### 3. NEW evals (LLM-graded)
+There is no required-question rule and no median sentence-length rule. Both were removed when the gold example became the target shape.
 
-Create `evals/cold-outbound-evals.json` with:
+### 3. Evals (LLM-graded)
 
-- **Eval 1: 4T structure scoring.** Given the generated email + the inputs (target ICP, value prop), grade 0-5 on each of the four T's. Pass = ≥3 on each.
-- **Eval 2: Trigger-Think coherence.** Does the Trigger logically ladder to the Think question? (S1) Pass = LLM judge says yes.
-- **Eval 3: Question neutrality.** Is the Think question genuinely neutral, or does it betray a preferred answer? (S2)
-- **Eval 4: Voice authenticity.** Does it sound permission-based? Score against the 5 canonical pass examples + the LinkedIn corpus voice markers (short sentences, contrast pivots, no buzzwords). 0-5 scale.
-- **Eval 5: Lean-back CTA.** Is the CTA needy or lean-back? (S6)
+The LLM-graded evals (under `evals/`) should cover:
+
+- **Eval 1: Gold-shape scoring.** Given the generated email + the inputs, grade 0-5 on each part: their situation, the useful thing, the ask (or its absence), the sign-off. Pass = ≥3 on each.
+- **Eval 2: Situation-to-value coherence.** Does the situation line tie to the peer result or asset that follows? (S1)
+- **Eval 3: Question neutrality.** If a question is present, is it neutral and soft, or does it betray a preferred answer? (S2)
+- **Eval 4: Voice authenticity.** Does it read like a helpful teammate? Score against the canonical pass examples (short lines, no buzzwords, no slogans). 0-5 scale.
+- **Eval 5: Earned ask.** Is the ask soft and earned, or needy? A note with no ask passes. (S6)
 - **Eval 6: One-problem-per-email.** Count distinct problems referenced in the body. >1 = fail. (H19)
-- **Eval 7: Anti-pattern detection.** Run the 8 canonical FAIL examples through the skill's *judge* — it should correctly flag all 8.
+- **Eval 7: Anti-pattern detection.** Run the canonical FAIL examples through the skill's *judge*; it should correctly flag all of them.
 
 Each canonical pass example becomes a positive eval; each fail becomes a negative eval. Run nightly via the existing eval harness.
 
@@ -646,22 +735,22 @@ Each canonical pass example becomes a positive eval; each fail becomes a negativ
 |---|---|
 | `cold-email-benchmarks.json` (existing) | Stays as the cross-source baseline (Gong + 30MPC + Outbound Squad). No canon-specific patterns. |
 | `cold-outbound-craft.md` (this file) | Canonical reference doc. Human-readable. Source of truth for the skill prompt. |
-| `cold-outbound-rules.json` (NEW) | Machine-readable. Channel lengths, canon-specific banned phrases, illumination-question heuristic, leading-question regex. The validator merges this with `cold-email-benchmarks.json`. |
-| `cold-outbound-canonical-examples.json` (NEW) | The pass/fail eval ground-truth, structured for the eval harness. |
+| `cold-outbound-rules.json` | Machine-readable. Channel lengths, readability, subject, greeting, sign-off, ask and peer-proof rules, strict-mode sourcing rules, canon-specific banned phrases, leading-question regex. The validator merges this with `cold-email-benchmarks.json`. |
+| `cold-outbound-canonical-examples.json` | The pass/fail eval ground-truth, structured for the eval harness. |
 
 ---
 
 ## Top 5 changes the skill should make
 
-1. **Add channel-specific length validation.** Today the skill enforces 50-100 words for cold email. It needs separate ranges for LinkedIn connection requests (200 chars / 35 words), LinkedIn DMs (50-120 words), day-of nudges (30-60 words), and post-event follow-ups (40-90 words).
+1. **Use channel-specific length validation.** Separate ranges for cold first touch (30-110 words), follow-ups (20-90, then 15-70), LinkedIn connection requests (200 chars / 40 words), LinkedIn DMs (20-90 words), day-of nudges (12-60 words), and post-event follow-ups (20-90 words).
 
-2. **Add an illumination-question heuristic.** Every cold-email first-touch and LinkedIn DM should contain at least one "how/what/why are you…" question. Validator-friendly regex; LLM-judge for neutrality.
+2. **Enforce the gold example shape.** "{{first_name}}," on its own line, "- Name" on the last line, at most one soft question on the last line before the sign-off, phone-readable lines, and anonymous peer proof. Validator rules for each; LLM judge for whether the note is earned.
 
-3. **Ban moon-and-stars + leading-question patterns.** New regex in the validator: `\b(if I could|wouldn'?t you|would you be interested|don'?t you think)\b` → fail. Plus new banned phrases ("we're the best", "industry-leading", etc.) merged into CEB.
+3. **Ban moon-and-stars + leading-question patterns and meeting grabs.** Regex in the validator: `\b(if I could|wouldn'?t you|would you be interested|don'?t you think|would you agree)\b` → fail, plus `meetingGrab` for "15 minutes", time slots, calls and calendar links.
 
-4. **Reconcile the em-dash conflict.** Workspace policy bans em-dashes; the canon uses 382 of them. The skill must convert em-dashes to commas/periods when emitting, but keep the canon's voice cadence (short sentences, contrast pivots, fragment endings) intact.
+4. **Reconcile the em-dash conflict.** House style bans em dashes; the canon uses 382 of them. The skill must convert em dashes to commas/periods when emitting, but keep the canon's short-sentence cadence and fragment endings intact.
 
-5. **Adopt the JTBD timeline as the persona structure.** Personas should carry Push / Pull / Habit / Anxiety, mapped 1:1 to the 4T slots (Push→Trigger, Habit→Think, Pull→Third-party, Anxiety→inline objection-handler). This gives the skill a structured way to translate ICP research into 4T copy.
+5. **Adopt the JTBD timeline as the persona structure.** Personas should carry Push / Pull / Habit / Anxiety, mapped to the gold shape (Push→situation line, Habit→the named cost, Pull→anonymous peer result, Anxiety→inline objection-handler). This gives the skill a structured way to translate ICP research into copy.
 
 ---
 
@@ -669,12 +758,12 @@ Each canonical pass example becomes a positive eval; each fail becomes a negativ
 
 | File | Lines | Used for |
 |---|---|---|
-| `4t-framework-archive.txt` | 244 | Core 4T structure, illumination-question patterns, banned anti-patterns |
+| `4t-framework-archive.txt` | 244 | Original email structure (historical), trigger types, contrast in peer results, leading-question anti-patterns |
 | `Get_replies_for_cold_emails_cold-outbound-archive.txt` | 60 | Three-secret-questions framework |
 | `How_to_ask_question_to_get_replies_to_cold_emails_cold-outbound-archive.txt` | 58 | Congruence principle for follow-ups |
-| `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt` | 296 | CaptivateIQ worked example, before/after copy mining |
-| `How_to_poke_the_bear_cold-outbound-archive.txt` | 90 | Poke-the-bear technique, multiple-choice pattern |
-| `How_to_write_subject_lines_cold-outbound-archive.txt` | 131 | All 8 subject-line patterns, ≤4 word rule |
-| `cold-email-archive.txt` (Lavender Live transcript) | 925 | Multiple email examples (Truebill, solopreneur tax, lean-back CTA, multi-problem anti-pattern) |
+| `How_to_construct_an_effective_cold_email_cold-outbound-archive.txt` | 296 | Commissions example (rewritten here), before/after copy mining |
+| `How_to_poke_the_bear_cold-outbound-archive.txt` | 90 | Poke-the-bear technique |
+| `How_to_write_subject_lines_cold-outbound-archive.txt` | 131 | Subject-line patterns, short-subject rule |
+| `cold-email-archive.txt` (Lavender Live transcript) | 925 | Multiple email examples (subscriptions, solopreneur tax, soft CTA, multi-problem anti-pattern) |
 | `cold-outbound-archive_JTBD_Framework_for_Interviews.pdf` | 9 pages | JTBD timeline, four forces of progress, customer-language doctrine |
 | `the cold-outbound canon - LinkedIn Posts - Sheet1.csv` + `Sheet2.csv` | 1998 non-empty posts | Voice cadence, phrase frequency, banned-word verification, short-form length samples, real DM examples |

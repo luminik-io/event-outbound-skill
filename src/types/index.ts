@@ -38,6 +38,9 @@ export type AttendeePersona = {
   objections?: string[];
   proofPoints?: string[];
   availableAssets?: string[];
+  // Real, checkable things the buyer or their team said or did (a webinar
+  // remark, a post, a hire). Triggers that quote them need a source here.
+  observedSignals?: string[];
   priorities: string[];
   painPoints: string[];
   exampleTitles: string[];
@@ -48,7 +51,6 @@ export type PainAngle = {
   sourcePain?: string;
   mechanism?: string;
   costOfInaction?: string;
-  illuminationQuestion?: string;
 };
 
 export const CTA_TYPES = [
@@ -78,6 +80,55 @@ export type TimelineTouchpoint = {
   touch_slot: number;
 };
 
+// Counters and hit lists reported by scripts/validate-touch.mjs, the one
+// canonical validator. Extra keys from newer validator versions pass through.
+export type TouchChecks = {
+  subjectWordCount: number;
+  subjectTitleCaseHits?: string[];
+  subjectClickbaitHits?: string[];
+  subjectSpecificityHits?: string[];
+  bodyWordCount: number;
+  bodyCharCount: number;
+  bodySentenceCount: number;
+  bodyLineCount?: number;
+  maxWordsPerLine?: number;
+  maxWordsPerSentence?: number;
+  canonicalTouchType?: string;
+  linkedinSubject?: string;
+  opener?: string;
+  signoff?: string;
+  hasAsk?: boolean;
+  askSentence?: string;
+  questionCount?: number;
+  meetingGrabHits?: string[];
+  bannedClosingHits?: string[];
+  bannedWordsFound: string[];
+  llmClicheHardBans?: Record<string, string[]>;
+  llmClicheSoftWarnings?: string[];
+  youVsWeRatio: number;
+  hasLeadingQuestion?: boolean;
+  hasEmDash: boolean;
+  hasExclamation: boolean;
+  specificityHits: number;
+  permissionToSendHits?: string[];
+  forcedEventPhrasingHits?: string[];
+  missingMergeFields?: string[];
+  assetPromiseHits?: string[];
+  proofClaimHits?: string[];
+  namedCustomerHits?: string[];
+  observedSignalHits?: string[];
+  eventPresenceHits?: string[];
+  previewSellerHits?: string[];
+  previewEventHits?: string[];
+  commaSplicedCtaHits?: string[];
+  templateGreetingHits?: string[];
+  awkwardCoordinatedClauseHits?: string[];
+  painAngleLabel?: string;
+  reusedPainAngleHits?: string[];
+  painAngleBodyOverlap?: number;
+  [key: string]: unknown;
+};
+
 export type OutreachTouch = {
   send_at_offset_days: number;
   channel: 'email' | 'linkedin';
@@ -87,38 +138,19 @@ export type OutreachTouch = {
   pain_angle?: PainAngle;
   word_count: number;
   cta_type: CTAType;
-  checks: {
-    subjectWordCount: number;
-    allLowercase: boolean;
-    bodyWordCount: number;
-    bodyCharCount: number;
-    bodySentenceCount: number;
-    bannedWordsFound: string[];
-    youVsWeRatio: number;
-    hasIlluminationQuestion: boolean;
-    hasLeadingQuestion: boolean;
-    hasEmDash: boolean;
-    hasExclamation: boolean;
-    hasEmoji: boolean;
-    specificityHits: number;
-    canonicalTouchType?: string;
-    linkedinSubject?: string;
-    permissionToSendHits?: string[];
-    forcedEventPhrasingHits?: string[];
-    missingMergeFields?: string[];
-    assetPromiseHits?: string[];
-    proofClaimHits?: string[];
-    previewSellerHits?: string[];
-    previewEventHits?: string[];
-    clearCtaHits?: string[];
-    missingClearCta?: boolean;
-    commaSplicedCtaHits?: string[];
-    painAngleLabel?: string;
-    reusedPainAngleHits?: string[];
-    painAngleBodyOverlap?: number;
-  };
+  checks: TouchChecks;
   validation_errors?: ValidationError[];
   quality_flag?: 'rules_violated';
+  judge?: JudgeVerdict;
+};
+
+// Optional second opinion from a small model on tone: earned, contextual,
+// non-pushy. Runs only after the deterministic validator passes.
+export type JudgeVerdict = {
+  pass: boolean;
+  score: number; // 0-5
+  reasons: string[];
+  model?: string;
 };
 
 export type OutreachSequence = {
@@ -150,6 +182,11 @@ export type SequenceParams = {
     company: string;
     voiceSample?: string;
   };
+  // True only when the sender confirmed they will be at the event. Unlocks
+  // one meetup line ("We'll both be at ... Worth a coffee there?").
+  senderAttending?: boolean;
+  // Strict mode rejects unsourced proof, assets, triggers and meetups.
+  strictTruth?: boolean;
 };
 
 export type RawEventContext = { html_content: string };

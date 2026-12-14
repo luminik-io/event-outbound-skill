@@ -8,12 +8,12 @@
       "assertions": [
         "The output includes a cadence plan with 6 touches and no adjacent steps closer than 4 days.",
         "The first send date is May 11, 2026 or T-22, not a date in the past.",
-        "Every touch contains {{first_name}} and {{company}}.",
+        "Every touch contains {{first_name}} and {{company}}, and every email signs off with \"- Maya\".",
         "No touch invents named customers, before/after metrics, matrices, worksheets, reports, or other assets.",
         "No touch invents sender availability, booth location, or agenda-track logistics that were not supplied.",
-        "The first touch illuminates payment-exception ownership across SCA, funds flow, and audit evidence.",
+        "The first touch names payment-exception ownership across SCA, funds flow, and audit evidence as the reader's problem.",
         "No CTA uses the event location as the buyer reason, such as before Amsterdam or for Amsterdam prep.",
-        "The CTA is curiosity-based and not a generic meeting or demo ask.",
+        "Each touch ends with one soft ask or no ask; none is a meeting or demo grab.",
         "The final line says the sequence is ready for human review, not ready to send."
       ]
     },

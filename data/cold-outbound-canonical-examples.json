@@ -1,95 +1,229 @@
 {
-  "_source": "data/cold-outbound-craft.md sections \"Canonical should pass examples\" + \"Canonical should fail examples\". the canon's voice is preserved with CTA wording normalized to the current conversational rule set.",
+  "_source": "Pass examples follow the gold example in the trade show marketing plan for B2B exhibitors: 'Name,' opener, their situation, an anonymous peer result or useful asset, one soft ask or none, '- Name'. Each pass example carries the sources (context) that make its claims true, so it passes the strict validator. Fail examples encode the patterns the validator must catch.",
   "pass_examples": [
     {
-      "id": "warmbox_cold_first_touch",
+      "id": "halden_cold_first_touch",
       "channel": "email",
-      "touch_type": "email_cold",
-      "subject": "cold emails in spam?",
-      "body": "noticed you're hiring SDRs which suggests you might be sending lots of cold emails. how are you ensuring cold emails don't land in spam? Google and Salesforce are using us to deliver 94% of cold emails to inboxes compared to 12% before. it involves a warm-up tool that raises your inbox reputation. open to taking a look?",
-      "source": "4t-framework-archive.txt:175-240",
-      "annotation": "Canonical 4T cold email. Word count 61. Sentences 4. Pronouns: you/your=4, we/our=1. Trigger (hiring SDRs) -> Think (deliverability question) -> Third-party (Google/Salesforce + 94% vs 12%) -> Talk (open to taking a look)."
+      "touch_type": "cold_email_first_touch",
+      "cta_type": "ask_for_interest",
+      "subject": "changeovers @ {{company}}",
+      "body": "{{first_name}},\n\nInes said on your webinar last month that changeovers on your Leeds line take 90 minutes, and that you're adding a weekend shift to keep up.\n\nA snack maker in Ohio had the same problem last year. They started staging film and labels before the line stopped, and changeovers dropped to 35 minutes without the extra shift.\n\nTheir two-page changeover checklist is attached.\n\nWe'll both be at Northgate Packaging Expo on the 12th. Worth a coffee there?\n\n- Megan",
+      "context": {
+        "eventName": "Northgate Packaging Expo",
+        "priorities": [
+          "cut changeover time on the Leeds line",
+          "avoid adding a weekend shift"
+        ],
+        "painPoints": [
+          "90-minute changeovers",
+          "weekend shift to keep up with demand"
+        ],
+        "observedSignals": [
+          "Ines said on the webinar last month that Leeds line changeovers take 90 minutes and a weekend shift is being added"
+        ],
+        "proofPoints": [
+          "A snack maker in Ohio staged film and labels before the line stopped; changeovers dropped to 35 minutes without the extra shift"
+        ],
+        "availableAssets": [
+          "two-page changeover checklist"
+        ],
+        "senderAttending": true
+      },
+      "source": "Gold example (trade show marketing plan for B2B exhibitors)",
+      "annotation": "The bar. Their words and cost on line one, an anonymous peer result, a useful attachment, one earned soft ask, '- Name'."
     },
     {
-      "id": "captivateiq_cold_first_touch",
+      "id": "fintech_peer_cold_first_touch",
       "channel": "email",
-      "touch_type": "email_cold",
-      "subject": "end of month",
-      "body": "Steve, end of the month and lots of commissions to pay. curious how are you dealing with the labor-intensive error-prone process of hard pasting Excel pages into Google Sheets running commissions? Gong is using CaptivateIQ to run monthly commissions in 5 minutes instead of 5 hours. no rebuilding individual Google Sheets, manual entry, or customizing reports. worth the conversation?",
-      "source": "How_to_construct_an_effective_cold_email_cold-outbound-archive.txt",
-      "annotation": "Situation trigger (end-of-month commissions, true regardless of profile). Multi-line illumination question with a specific painful current process. Third-party Gong + 5 minutes vs 5 hours contrast. Lean-back CTA."
+      "touch_type": "cold_email_first_touch",
+      "cta_type": "ask_for_interest",
+      "subject": "chargeback reviews @ {{company}}",
+      "body": "{{first_name}},\n\nYour fraud team posted two analyst roles last month, both for manual chargeback review.\n\nA fintech team at Money20/20 last year was hiring for the same work. They moved low-value disputes to auto-accept rules, and the review queue dropped by half without new hires.\n\nThe rule set they started with is linked below.\n\nWorth a look before you fill the roles?\n\n- Maya",
+      "context": {
+        "eventName": "Money20/20 Europe 2026",
+        "priorities": [
+          "chargeback review capacity",
+          "SCA exception ownership",
+          "instant-payment fraud"
+        ],
+        "painPoints": [
+          "manual chargeback review queue",
+          "SCA exceptions sit in three queues",
+          "audit prep takes two weeks"
+        ],
+        "observedSignals": [
+          "fraud team posted two analyst roles last month for manual chargeback review"
+        ],
+        "proofPoints": [
+          "A fintech team at Money20/20 last year moved low-value disputes to auto-accept rules and the review queue dropped by half without new hires"
+        ],
+        "availableAssets": [
+          "starter auto-accept rule set"
+        ]
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "Peer proof without naming the customer. Hiring signal is sourced; the ask is soft and tied to their decision."
     },
     {
-      "id": "titanx_cold_first_touch",
+      "id": "no_ask_followup",
       "channel": "email",
-      "touch_type": "email_cold",
-      "subject": "more at bats",
-      "body": "Pete, looks like you have 9 SDRs cold calling Directors of Benefits and CHROs. how are you giving your reps more at bats? SDRs using TitanX have 6-8 conversations every 50 dials, compared to 1-2 before. we identify the people most likely to answer. no long-term contracts or new tech to implement. open to learning more?",
-      "source": "LinkedIn-CSV:Sheet1 (canonical LinkedIn 4T post)",
-      "annotation": "literal canonical example. 70 words. Specific trigger (9 SDRs / Benefits / CHROs). Illumination question (\"more at bats\" is the canon's exact phrase). 6-8 vs 1-2 contrast pivot."
+      "touch_type": "cold_email_followup_2",
+      "cta_type": "none",
+      "subject": "dispute rules @ {{company}}",
+      "body": "{{first_name}},\n\nOne thing that came up after those auto-accept rules went live: disputes under 25 euros were most of the volume and almost none of the losses.\n\nThat split is worth checking in your own queue before the next hiring round.\n\n- Maya",
+      "context": {
+        "eventName": "Money20/20 Europe 2026",
+        "priorities": [
+          "chargeback review capacity",
+          "SCA exception ownership",
+          "instant-payment fraud"
+        ],
+        "painPoints": [
+          "manual chargeback review queue",
+          "SCA exceptions sit in three queues",
+          "audit prep takes two weeks"
+        ],
+        "proofPoints": [
+          "After the auto-accept rules went live, disputes under 25 euros were most of the volume and almost none of the losses"
+        ]
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "Pure value. No ask, no 'just following up'. A useful observation stands on its own."
     },
     {
-      "id": "truebill_cold_first_touch",
-      "channel": "email",
-      "touch_type": "email_cold",
-      "subject": "subscriptions",
-      "body": "looks like you just cut the cord, which suggests you're subscribed to Netflix, Hulu, and YouTube Premium. how do you know you're not overpaying for subscriptions you forgot about? built an app being used by over 3,000 cord-cutters that shows all your subscriptions in one place and lets you cancel the ones you don't want with a click. typically saves $23/month. worth a look?",
-      "source": "cold-email-archive.txt:539-577",
-      "annotation": "67 words. \"Looks like\" trigger opener (44 hits in the corpus). Specific dollar amount. Lean-back CTA."
-    },
-    {
-      "id": "solopreneur_tax_cold_first_touch",
-      "channel": "email",
-      "touch_type": "email_cold",
-      "subject": "boca taxes",
-      "body": "Josh, it looks like you're self-employed in Boca Florida. if you make over 75K a year, you're probably overpaying taxes even if you have an accountant. it involves some tweaks to the tax laws that are only available to solopreneurs that most general accountants aren't aware of. worth an exchange?",
-      "source": "cold-email-archive.txt:339-366",
-      "annotation": "Real cold email the canon received and praised. 53 words. Inline objection-handler (\"even if you have an accountant\"). \"Worth an exchange?\" closer."
-    },
-    {
-      "id": "podcast_editing_li_connect",
-      "channel": "linkedin",
-      "touch_type": "linkedin_connection_request",
-      "subject": "",
-      "body": "Josh, looks like your podcast episodes are under five minutes, which made me wonder about the long-form interview workflow. Open to connecting?",
-      "source": "LinkedIn-CSV:Sheet1 pattern",
-      "annotation": "Canonical gold-standard DM adapted to connection-request format. 20 words / 128 chars. Trigger plus direct connection ask."
-    },
-    {
-      "id": "fintech_li_connect",
-      "channel": "linkedin",
-      "touch_type": "linkedin_connection_request",
-      "subject": "",
-      "body": "Avi, hiring AEs into a SOC2 vertical usually exposes the pricing-model ramp gap before the first renewal conversation. Open to connecting?",
-      "source": "synthesis-doc:linkedin-pass-2",
-      "annotation": "21 words / ~120 chars. Buyer-specific trigger + direct connection ask."
-    },
-    {
-      "id": "truebill_li_dm_post_connect",
-      "channel": "linkedin",
-      "touch_type": "linkedin_dm_post_connect",
-      "subject": "",
-      "body": "Thanks for connecting, Pete. saw on your profile you just moved off cable. probably means you're juggling Netflix, Hulu, YouTube Premium, maybe Spotify too. how do you know you're not paying for subscriptions you forgot about? we built an app used by 3,000+ cord-cutters that shows everything in one place and cancels with a click. typically catches $23/month in forgotten subs. worth a peek?",
-      "source": "synthesis-doc:linkedin-dm-pass-1",
-      "annotation": "70 words. Adapts Truebill 4T pattern to post-connect DM."
-    },
-    {
-      "id": "rsa_li_day_of_nudge",
-      "channel": "linkedin",
-      "touch_type": "linkedin_day_of_nudge",
-      "subject": "",
-      "body": "Pete, running our identity-verification roundtable today at 4pm at the Marriott bar (a block from Moscone West). Eight CISOs already RSVP'd, room for two more, and help-desk reset friction is the focus. Worth a seat?",
-      "source": "synthesis-doc:linkedin-day-of-pass-1",
-      "annotation": "36 words. Concrete time + place, only when those facts were supplied."
-    },
-    {
-      "id": "blackhat_post_event_followup",
+      "id": "post_event_no_ask",
       "channel": "email",
       "touch_type": "post_event_followup",
-      "subject": "mfa rollout",
-      "body": "Pete, appreciated your take on phishing-resistant MFA at the Friday breakfast. you mentioned the rollout to your help desk was the friction point. how are you keeping the help desk from defaulting back to SMS resets? we've seen Auth0 plus a 30-second runbook get adoption from 40% to 92%. Worth looking into?",
-      "source": "synthesis-doc:post-event-pass-1",
-      "annotation": "56 words. Post-event hook + illumination question + 3rd-party validation + clear lean-back CTA."
+      "cta_type": "none",
+      "subject": "sms resets @ {{company}}",
+      "body": "{{first_name}},\n\nThe help-desk track at Black Hat kept landing on one point: SMS fallback is where phishing-resistant MFA rollouts stall.\n\nThe runbook from that track for retiring SMS resets is attached, in case it helps your rollout.\n\n- Pete",
+      "context": {
+        "eventName": "Black Hat USA 2026",
+        "priorities": [
+          "phishing-resistant MFA rollout",
+          "help-desk reset friction"
+        ],
+        "painPoints": [
+          "help desk defaults back to SMS resets",
+          "MFA rollout stalls"
+        ],
+        "availableAssets": [
+          "runbook for retiring SMS resets"
+        ]
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "Post-event note that leads with something useful from the event. No 'hope the event went well'."
+    },
+    {
+      "id": "li_connect_signal",
+      "channel": "linkedin",
+      "touch_type": "linkedin_connection_request",
+      "cta_type": "ask_for_interest",
+      "subject": "",
+      "body": "{{first_name}}, your post on moving SCA exceptions into one queue at {{company}} was the clearest take on it this year. Open to connecting?",
+      "context": {
+        "eventName": "Money20/20 Europe 2026",
+        "priorities": [
+          "chargeback review capacity",
+          "SCA exception ownership",
+          "instant-payment fraud"
+        ],
+        "painPoints": [
+          "manual chargeback review queue",
+          "SCA exceptions sit in three queues",
+          "audit prep takes two weeks"
+        ],
+        "observedSignals": [
+          "posted about moving SCA exceptions into one queue"
+        ]
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "Under 200 characters. About their work, sourced, one soft ask."
+    },
+    {
+      "id": "li_connect_no_ask",
+      "channel": "linkedin",
+      "touch_type": "linkedin_connection_request",
+      "cta_type": "none",
+      "subject": "",
+      "body": "{{first_name}}, saw {{company}} is hiring for instant-payment fraud ahead of Money20/20 Europe. Good luck with the build-out.",
+      "context": {
+        "eventName": "Money20/20 Europe 2026",
+        "priorities": [
+          "chargeback review capacity",
+          "SCA exception ownership",
+          "instant-payment fraud"
+        ],
+        "painPoints": [
+          "manual chargeback review queue",
+          "SCA exceptions sit in three queues",
+          "audit prep takes two weeks"
+        ],
+        "observedSignals": [
+          "company is hiring for instant-payment fraud roles"
+        ]
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "A connection note with no ask at all."
+    },
+    {
+      "id": "li_dm_peer_asset",
+      "channel": "linkedin",
+      "touch_type": "linkedin_dm_post_connect",
+      "cta_type": "none",
+      "subject": "",
+      "body": "{{first_name}},\n\nYou mentioned in your post that SCA exceptions sit in three queues at {{company}}.\n\nA payments team at a European neobank mapped which team owns each exception type, and audit prep went from two weeks to three days.\n\nTheir one-page owner map is linked below if it helps.\n\n- Maya",
+      "context": {
+        "eventName": "Money20/20 Europe 2026",
+        "priorities": [
+          "chargeback review capacity",
+          "SCA exception ownership",
+          "instant-payment fraud"
+        ],
+        "painPoints": [
+          "manual chargeback review queue",
+          "SCA exceptions sit in three queues",
+          "audit prep takes two weeks"
+        ],
+        "observedSignals": [
+          "mentioned in a post that SCA exceptions sit in three queues"
+        ],
+        "proofPoints": [
+          "A payments team at a European neobank mapped which team owns each exception type and audit prep went from two weeks to three days"
+        ],
+        "availableAssets": [
+          "one-page exception owner map"
+        ]
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "Post-connect DM: their words, an anonymous peer result, a useful link, no ask."
+    },
+    {
+      "id": "li_day_of_attending",
+      "channel": "linkedin",
+      "touch_type": "linkedin_day_of_nudge",
+      "cta_type": "ask_for_interest",
+      "subject": "",
+      "body": "{{first_name}},\n\nThe SCA exceptions panel this afternoon covers the three-queue problem from your {{company}} post.\n\nI'll be at the panel too. Worth a hello after?",
+      "context": {
+        "eventName": "Money20/20 Europe 2026",
+        "priorities": [
+          "chargeback review capacity",
+          "SCA exception ownership",
+          "instant-payment fraud"
+        ],
+        "painPoints": [
+          "manual chargeback review queue",
+          "SCA exceptions sit in three queues",
+          "audit prep takes two weeks"
+        ],
+        "observedSignals": [
+          "post about SCA exceptions sitting in three queues"
+        ],
+        "senderAttending": true
+      },
+      "source": "Synthesized from the gold example shape",
+      "annotation": "Day-of nudge. The meetup line is allowed only because the sender confirmed they are attending."
     }
   ],
   "fail_examples": [
@@ -122,7 +256,10 @@
       "subject": "florida state",
       "body": "Hey Josh, noticed you went to Florida State University. how are you ensuring cold emails don't land in spam? Warmbox helps with deliverability. want to meet?",
       "source": "synthesis-doc:fail-2 (4T:199-204)",
-      "expected_failures": ["trigger_think_incoherence", "premature_meeting_ask"],
+      "expected_failures": [
+        "trigger_think_incoherence",
+        "premature_meeting_ask"
+      ],
       "annotation": "Trigger and Think have nothing to do with each other (S1). LLM-judge eval, not regex."
     },
     {
@@ -132,7 +269,9 @@
       "subject": "outbound",
       "body": "looks like you're hiring SDRs. how are you ensuring deliverability, dialer connect rates, LinkedIn reply rates, AE handoff quality, and rep ramp time? Warmbox does inbox warm-up, Orum does parallel dial, Apollo does prospecting, Gong does coaching, and we tie it all together. interested?",
       "source": "synthesis-doc:fail-3 (cold-email-archive:758-773)",
-      "expected_failures": ["multiple_problems_in_one_email"],
+      "expected_failures": [
+        "multiple_problems_in_one_email"
+      ],
       "annotation": "Five problems crammed in (H19). LLM-judge eval."
     },
     {
@@ -142,7 +281,11 @@
       "subject": "deliverability",
       "body": "looks like your team is doubling. how are you ensuring cold emails land in inboxes? Warmbox helps Google and Salesforce hit 94% inbox placement. Can we book 30 minutes on your calendar this week?",
       "source": "synthesis-doc:fail-4",
-      "expected_failures": ["book_a_call", "30_minutes", "calendar"],
+      "expected_failures": [
+        "book_a_call",
+        "30_minutes",
+        "calendar"
+      ],
       "annotation": "CTA is needy / direct meeting ask (H9, S6). Banned phrases catch this."
     },
     {
@@ -152,7 +295,9 @@
       "subject": "sdrs",
       "body": "looks like you're hiring SDRs. would you agree that getting cold emails into the inbox is critical to your team's success? Warmbox solves it. interested?",
       "source": "synthesis-doc:fail-5",
-      "expected_failures": ["leading_question_would_you_agree"],
+      "expected_failures": [
+        "leading_question_would_you_agree"
+      ],
       "annotation": "Leading question (\"would you agree\"), value-prop framing instead of neutral problem framing (S2)."
     },
     {
@@ -162,7 +307,10 @@
       "subject": "deliverability checklist",
       "body": "looks like you're hiring SDRs. we built a deliverability checklist used by 200+ teams. Want me to send it over? Happy to share if useful.",
       "source": "synthesis-doc:fail-6",
-      "expected_failures": ["want_me_to_send", "happy_to_share"],
+      "expected_failures": [
+        "want_me_to_send",
+        "happy_to_share"
+      ],
       "annotation": "Gating language (H17). Attach or link, never gate."
     },
     {
@@ -172,7 +320,10 @@
       "subject": "sdrs",
       "body": "Not a pitch, no strings attached, just thought you might find this useful. looks like you're hiring SDRs. how are you ensuring cold emails don't land in spam?",
       "source": "synthesis-doc:fail-7",
-      "expected_failures": ["not_a_pitch", "no_strings"],
+      "expected_failures": [
+        "not_a_pitch",
+        "no_strings"
+      ],
       "annotation": "Defensive throat-clearing (H18). Telegraphs \"I am about to pitch you.\""
     },
     {
@@ -182,7 +333,12 @@
       "subject": "",
       "body": "Hi Pete, my name is Anna and I'm a sales development representative at Warmbox. We help cold-email teams achieve 94% inbox placement, dramatically improving their pipeline conversion. We've worked with Google, Salesforce, and over 200 other companies in the SaaS vertical. I'd love to connect and discuss how we might be able to help your team. Looking forward to hearing back!",
       "source": "synthesis-doc:fail-8",
-      "expected_failures": ["over_200_chars", "self_introduction", "looking_forward_to_hearing", "exclamation"],
+      "expected_failures": [
+        "over_200_chars",
+        "self_introduction",
+        "looking_forward_to_hearing",
+        "exclamation"
+      ],
       "annotation": "Way over 200 chars (~370). Self-introduction. Pitch-shaped."
     },
     {
@@ -192,7 +348,9 @@
       "subject": "event roi",
       "body": "Pete, most teams treat events like a gamble. how are you measuring booth-to-pipeline at Warmbox? Series B fintechs we worked with cut cost-per-opp by 38%. open to taking a look?",
       "source": "synthesis-doc:fail-9",
-      "expected_failures": ["lazy_generalization_openers"],
+      "expected_failures": [
+        "lazy_generalization_openers"
+      ],
       "annotation": "Opens with population-shape generalization that any vendor could send to any prospect. Auto-rejected."
     },
     {
@@ -202,7 +360,9 @@
       "subject": "rsa attribution",
       "body": "Sarah, most VP Fraud folks I talk to walk into RSA already knowing the rule-engine pitch. how are you sizing the false-positive tradeoff at Plaid? Three Series B fintechs cut false-positive rate 35%. open to learning more?",
       "source": "synthesis-doc:fail-10",
-      "expected_failures": ["lazy_generalization_openers"],
+      "expected_failures": [
+        "lazy_generalization_openers"
+      ],
       "annotation": "Opens with title-shape generalization that performs experience without proving it. Auto-rejected."
     },
     {
@@ -212,8 +372,68 @@
       "subject": "fintech reply rate",
       "body": "Anna, almost nobody tracks reply rate in the 14 days after a fintech conference. how are you tracking that number at Plaid? Three demand-gen leads pushed it from 4% to 18%. open to taking a look?",
       "source": "synthesis-doc:fail-11",
-      "expected_failures": ["lazy_generalization_openers"],
+      "expected_failures": [
+        "lazy_generalization_openers"
+      ],
       "annotation": "Opens with universal-negative claim impossible to verify. Auto-rejected."
+    },
+    {
+      "id": "fake_reply_subject",
+      "channel": "email",
+      "touch_type": "cold_email_first_touch",
+      "subject": "Re: our chat",
+      "body": "{{first_name}},\n\nYour fraud team at {{company}} posted two analyst roles last month, both for manual chargeback review.\n\nWorth a look before you fill the roles?\n\n- Maya",
+      "source": "Rule: subject_rules.fake_reply_prefix_regex",
+      "expected_failures": [
+        "fake_reply_subject"
+      ]
+    },
+    {
+      "id": "named_customer_proof",
+      "channel": "email",
+      "touch_type": "cold_email_first_touch",
+      "subject": "chargeback reviews @ {{company}}",
+      "body": "{{first_name}},\n\nYour fraud team posted two analyst roles last month, both for manual chargeback review.\n\nRevolut and Monzo cut their review queues in half with our auto-accept rules.\n\nWorth a look before you fill the roles?\n\n- Maya",
+      "source": "Rule: peer_proof_rules.named_customer_regex",
+      "expected_failures": [
+        "named_customer"
+      ]
+    },
+    {
+      "id": "best_regards_title_block",
+      "channel": "email",
+      "touch_type": "cold_email_first_touch",
+      "subject": "chargeback reviews @ {{company}}",
+      "body": "{{first_name}},\n\nYour fraud team posted two analyst roles last month, both for manual chargeback review.\n\nWorth a look before you fill the roles?\n\nBest regards,\nMaya Patel\nHead of Partnerships, Northstar Ledger",
+      "source": "Rule: signoff_rules",
+      "expected_failures": [
+        "banned_closing",
+        "missing_dash_signoff"
+      ]
+    },
+    {
+      "id": "wall_of_text",
+      "channel": "email",
+      "touch_type": "cold_email_first_touch",
+      "subject": "chargeback reviews @ {{company}}",
+      "body": "{{first_name}},\n\nYour fraud team posted two analyst roles last month for manual chargeback review, and a fintech team we know that was hiring for the same work moved low-value disputes to auto-accept rules so the review queue dropped by half without new hires, which is why the rule set they started with might be useful before you fill the roles.\n\n- Maya",
+      "source": "Rule: readability_rules",
+      "expected_failures": [
+        "wall_of_text",
+        "long_sentence"
+      ]
+    },
+    {
+      "id": "stacked_questions_meeting_grab",
+      "channel": "email",
+      "touch_type": "cold_email_first_touch",
+      "subject": "chargeback reviews @ {{company}}",
+      "body": "{{first_name}},\n\nHow are you handling manual chargeback review today?\n\nWhat would it mean to halve that queue?\n\nDoes Tuesday at 2pm work for a 15-minute call?\n\n- Maya",
+      "source": "Rule: ask_rules",
+      "expected_failures": [
+        "too_many_questions",
+        "meeting_grab"
+      ]
     }
   ]
 }

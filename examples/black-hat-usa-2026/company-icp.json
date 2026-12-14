@@ -1,5 +1,5 @@
 {
-  "_about": "ICP for the *recipient* of the outbound (the buyer Maya at Anchored is targeting), not the sender. Anchored is a fictional cloud-runtime / ITDR vendor; its buyers are security leaders at mid-market and enterprise SaaS companies.",
+  "_about": "ICP for the *recipient* of the outbound (the buyer Maya at Anchored is targeting), not the sender. Anchored is a fictional cloud-runtime / ITDR vendor; its buyers are security leaders at mid-market and enterprise SaaS companies. Proof points and assets are illustrative: replace them with your own real results and files, described without naming the customer.",
   "industry": "Mid-market SaaS (target customer of a cloud-runtime / ITDR vendor)",
   "sizeRange": "500-5000 employees",
   "personas": [
@@ -24,6 +24,12 @@
         "Senior Director, Security Operations",
         "Head of Detection Engineering",
         "Director of SOC"
+      ],
+      "proofPoints": [
+        "A mid-market SaaS security team reviewed 30 days of rule hits and retired a third of its detection rules; open tier-1 alerts fell from about 350 to under 200 per shift"
+      ],
+      "availableAssets": [
+        "30-day detection-rule hit-rate worksheet"
       ]
     },
     {
@@ -47,6 +53,12 @@
         "VP Information Security",
         "Head of Security",
         "CISO (smaller orgs)"
+      ],
+      "proofPoints": [
+        "A 2,000-person SaaS company went from four runtime-security vendors to two and kept the same detection coverage in its next board report"
+      ],
+      "availableAssets": [
+        "one-page board answer template for 'would we catch that?' questions"
       ]
     }
   ]

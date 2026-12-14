@@ -1,7 +1,7 @@
 {
   "subject_line_rules": {
-    "max_word_count": 4,
-    "all_lowercase": true,
+    "max_word_count": 6,
+    "all_lowercase": false,
     "priority_based": true,
     "empty_subjects_banned": true,
     "buzzwords_banned": [
@@ -15,7 +15,7 @@
       "low-hanging fruit", "move the needle", "deep dive", "bandwidth", "brainstorm",
       "circle back", "synergize", "win-win", "thought leadership", "bleeding edge"
     ],
-    "numbers_banned": true,
+    "numbers_banned": false,
     "social_proof_banned": true
   },
   "email_body_targets": {
@@ -47,7 +47,7 @@
     "cutting-edge", "award-winning", "drive results", "move the needle",
     "next-gen", "mission-critical", "paradigm shift", "robust", "scalable",
     "seamless", "book a call", "schedule a meeting", "calendar link",
-    "15 minutes", "30 minutes", "quick demo"
+    "quick demo"
   ],
   "exclamation_marks_banned": true,
   "emoji_banned": true,
