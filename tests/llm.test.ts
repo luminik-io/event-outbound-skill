@@ -11,6 +11,7 @@ import {
   createTouchJudge,
 } from '../src/llm/index.js';
 import { buildOpenAIRequest } from '../src/llm/openai.js';
+import { parseVerdict } from '../src/llm/schemas.js';
 
 const NO_ENV = {} as NodeJS.ProcessEnv;
 
@@ -186,5 +187,14 @@ describe('OpenAI adapter', () => {
     await expect(
       createTouchGenerator({ env, openaiClient: cut.client })({ system: 's', user: 'u', attempt: 1 }),
     ).rejects.toThrow(/incomplete/);
+  });
+});
+
+describe('judge verdict parsing', () => {
+  it('fails a passing verdict whose score is below the minimum', () => {
+    expect(parseVerdict(JSON.stringify({ pass: true, score: 2, reasons: ['too pushy'] })).pass).toBe(false);
+    expect(parseVerdict(JSON.stringify({ pass: true, score: 4, reasons: [] })).pass).toBe(true);
+    expect(parseVerdict(JSON.stringify({ pass: false, score: 5, reasons: ['names a customer'] })).pass).toBe(false);
+    expect(parseVerdict(JSON.stringify({ pass: true, score: 'high', reasons: [] })).pass).toBe(false);
   });
 });

@@ -53,11 +53,17 @@ export function parseTouch(text: string): LLMTouch {
   return { subject: value.subject, body: value.body, cta_type: cta, pain_angle: value.pain_angle };
 }
 
+// Matches the judge prompt: pass only when score >= 4.
+export const JUDGE_MIN_PASS_SCORE = 4;
+
 export function parseVerdict(text: string, model?: string): JudgeVerdict {
   const value = JSON.parse(text) as Partial<JudgeVerdict>;
-  const score = Math.max(0, Math.min(5, Number(value.score ?? 0)));
+  const raw = Number(value.score ?? 0);
+  const score = Number.isFinite(raw) ? Math.max(0, Math.min(5, raw)) : 0;
   return {
-    pass: value.pass === true,
+    // Structured output fixes the field types, not how they relate, so a
+    // "pass" with a low score is treated as a fail.
+    pass: value.pass === true && score >= JUDGE_MIN_PASS_SCORE,
     score,
     reasons: Array.isArray(value.reasons) ? value.reasons.map(String) : [],
     model,

@@ -32,6 +32,7 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - `unsourcedProofClaim` skips conditional advice ("If a team started staging film early, changeovers could be shorter."); a past-tense peer story still needs `proofPoints`.
 - `unsourcedEventPresence` also covers present-tense attendance ("I'm at the expo all week") and coffee or hello asks.
 - `quality_flag: "rules_violated"` is set after the retry loop, so a failed draft kept from an early attempt is flagged even when later attempts throw.
+- The judge's verdict passes only when `pass` is true and the score is at least 4, matching its prompt.
 - The adapters read the key from the variable named by the provider's `apiKeyEnv` and pass it to the SDK client, so a replacement models file can use another variable.
 - `run-example.ts` names the provider and config field when no key is set, without logging the key variable.
 - The Money20/20 Europe and Black Hat USA examples and the Claude showcase positive case are rewritten in the earned style and pass the current validators. The two worked examples now ship `sequencer-output.json`, illustrative anonymous proof points and assets, a pinned `today`, and `senderAttending`.
