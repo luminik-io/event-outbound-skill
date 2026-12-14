@@ -71,11 +71,11 @@ Before the first draft, do this preflight:
 - Email subjects are short (1-6 words, at most 48 characters), lowercase-ish, and specific to their event or situation, such as `changeovers @ {{company}}`. No clickbait (questions, exclamation marks, urgency, numbers used as bait) and never a fake `Re:` or `Fwd:`. A plain number is fine. The only merge fields allowed in a subject are `{{company}}` and `{{event_name}}`.
 - LinkedIn touches have no subject at all. Use `""` or omit the field in prose, never `n/a`.
 - Emails open with `{{first_name}},` on its own line. LinkedIn notes may keep it inline (`{{first_name}}, saw ...`). Never `Hi`, `Hey`, `Hello` or `Dear`.
-- Emails end with `- ` and the sender's first name on the last line (`- Megan`, or `- {{sender_first_name}}`). No `Best regards`, `Thanks,`, `Cheers,`, title block or company line. LinkedIn notes may end the same way or with no sign-off.
-- The ask is optional. If there is one, it is a single soft question on the last line before the sign-off (`Worth a look?`, `Worth a coffee there?`, `Open to connecting?`). No meeting grabs, time slots, calls, calendar links or stacked questions.
+- Emails end with `- ` and the sender's first name on the last line (`- Megan`, `- José`, `- O'Neil`, or `- {{sender_first_name}}`). No `Best regards`, `Thanks,`, `Cheers,`, title block or company line. LinkedIn notes may end the same way or with no sign-off.
+- The ask is optional. If there is one, it is a single soft question that ends the last line before the sign-off (`Worth a look?`, `Worth a coffee there?`, `Open to connecting?`). Nothing follows the question on that line. No meeting grabs, time slots, calls, calendar links or stacked questions.
 - Short lines: one thought per line, a blank line between lines, at most 32 words per line and 30 words per sentence.
-- Quoting something the buyer or their team said or did is allowed only when it is in `observedSignals`. Asset language needs `availableAssets`. Peer results need `proofPoints`, and the peer is always described, never named.
-- A meetup line (`We'll both be at ...`, coffee, booth, side event) is allowed only when the sender confirmed attendance (`senderAttending: true`).
+- Quoting something the buyer or their team said or did (a webinar remark, a post, an open role or job listing) is allowed only when an `observedSignals` entry supports it: the same kind of source and the same specifics. An unrelated signal does not count. Asset language needs `availableAssets`. Peer results need `proofPoints`, and the peer is always described, never named.
+- A meetup or presence line (`We'll both be at ...`, `I'm at the expo all week`, coffee, a hello, booth, side event) is allowed only when the sender confirmed attendance (`senderAttending: true`).
 - No pain angle repeats across the sequence, including across email and LinkedIn.
 
 If any preflight item is missing, ask targeted questions or continue in strict no-invention mode only when the user explicitly says to proceed. Even in strict no-invention mode, the validator gate remains mandatory.
@@ -268,10 +268,10 @@ Every touch is run through [scripts/validate-touch.mjs](../../scripts/validate-t
 - Body within the channel length rule (above).
 - Email opener is `{{first_name}},` on its own line (`openerFormat`, `openerOwnLine`). No `Hi`/`Hey`/`Hello`/`Dear` (`templateGreeting`).
 - Email sign-off is `- Name` on the last line (`missingSignoff`). No closing formulas or title blocks (`bannedClosing`).
-- At most one question, and it must be the last line before the sign-off (`tooManyQuestions`, `askNotLast`, `askTooLong`). No ask at all is valid. `cta_type` is `make_offer`, `ask_for_interest`, or `none` (`ctaType`, `ctaMismatch`).
+- At most one question, and it must end the last line before the sign-off (`tooManyQuestions`, `askNotLast`, `askTooLong`). No ask at all is valid. `cta_type` is `make_offer`, `ask_for_interest`, or `none` (`ctaType`, `ctaMismatch`).
 - No meeting grabs: time slots, "15 minutes", calls, calendar links, "are you free" (`meetingGrab`).
 - Short lines for a phone (`wallOfText`, `longSentence`, `tooFewLines`).
-- No named customers in peer proof (`namedCustomerProof`). Describe the peer instead.
+- No named customers in peer proof (`namedCustomerProof`), including a single name followed by a result. Describe the peer instead.
 - No comma-spliced asset CTAs like `"I attached the review, worth looking into?"`. Use a clean CTA sentence when sentence count allows it, or rewrite the final question around the buyer's decision.
 - No awkward comma-plus-gerund clauses such as a sentence that tacks on `, and talking...` or `, and comparing...`. Rewrite the idea as a direct sentence.
 - Cold first touches + post-connect DMs must keep the first 18 words buyer-first: no seller pronouns (`I/me/my/we/us/our`) and no event-first opener.
@@ -288,7 +288,7 @@ Every touch is run through [scripts/validate-touch.mjs](../../scripts/validate-t
 - No vague calendar-trigger openers. Do not write `"this is usually the week..."`, `"new rails get attention"`, or any filler that explains the send date instead of the buyer's job. Name the buyer-side consequence directly.
 - No invented event logistics. Do not invent hosted roundtables, coffee times, speaker-lounge locations, Business Hall locations, or prior conversations. Only use those when the user supplied them.
 - No invented buyer state. Do not write as if the buyer's auditor flagged something, the buyer is carrying a named gap, or the buyer discussed something with the sender unless that fact was supplied.
-- In strict mode, every claim needs a source. Attached or linked assets need `availableAssets` (`unsourcedAssetPromise`). Peer results and before/after numbers need `proofPoints` (`unsourcedProofClaim`). Quoting what the buyer or their team said or did needs `observedSignals` (`unsourcedTriggerClaim`). Meetup lines need `senderAttending: true` (`unsourcedEventPresence`).
+- In strict mode, every claim needs a source. Attached or linked assets need `availableAssets` (`unsourcedAssetPromise`). Peer results and before/after numbers need `proofPoints` (`unsourcedProofClaim`). Quoting what the buyer or their team said or did, including hiring and job-listing claims, needs an `observedSignals` entry of the same kind that shares its specifics (`unsourcedTriggerClaim`; unsupported sentences are listed in `checks.ungroundedSignalClaims`). Meetup and presence lines need `senderAttending: true` (`unsourcedEventPresence`).
 - No LLM-cliché phrases, 200+ phrases across 10 categories. See `llm_cliche_blocklist` in the same file. Categories: `performative_empathy`, `generic_compliments`, `sales_speak_openers`, `manufactured_intimacy`, `marketing_buzzwords`, `cold_email_overused`, `lazy_generalization_openers`, `llm_transition_tics`, `gpt_vocabulary`. (`hedge_softener_warnings` is soft, does not fail.)
 - No anti-flex selling tics: `"no deck"`, `"no demo"`, `"no calendar invite"`, `"no follow-up deck"`, `"reply yes and i'll send"`. These read as soulless-selling-with-extra-steps. If you'd write one, just don't include the assurance, write copy that doesn't need it.
 - No floor/booth-shopping framing in cold copy. Don't talk about "47 fraud-platform vendors", "five vendors with real numbers", "which booths can answer X". The recipient cares about the risk they manage, not your vendor census.
@@ -338,8 +338,8 @@ Write two files per run, in a directory named for the event:
 
 Working examples that exercise the full contract:
 
-- `examples/black-hat-usa-2026/`, cybersecurity, Black Hat USA 2026, Director of Security Engineering + VP Security personas.
-- `examples/money2020-europe-2026/`, fintech, Money20/20 Europe 2026, VP Risk and Fraud + Head of Compliance personas.
+- `examples/black-hat-usa-2026/`, cybersecurity, Black Hat USA 2026, Director of Security Engineering + VP Security personas, sender not attending.
+- `examples/money2020-europe-2026/`, fintech, Money20/20 Europe 2026, VP Risk and Fraud + Head of Compliance personas, sender attending.
 - `examples/singapore-fintech-festival-2026/`, fintech APAC, fixture inputs only (regen target).
 
 ## Voice, the bar
@@ -380,5 +380,6 @@ Models come from `config/models.json` and can be overridden with env:
 | `EVENT_OUTBOUND_JUDGE_MODEL` | `claude-haiku-5-5` / `gpt-6-luna` |
 | `EVENT_OUTBOUND_DRAFT_EFFORT`, `EVENT_OUTBOUND_JUDGE_EFFORT` | `medium`, `low` |
 | `EVENT_OUTBOUND_MODELS_CONFIG` | path to a replacement models file |
+| `EVENT_OUTBOUND_SERVER_SIDE_FALLBACK` | on for Sonnet and Opus; `0` turns it off |
 
-A model value may also be a tier name (`quality`, `draft`, `judge`); `quality` is `claude-opus-5-5` or `gpt-6.3-astra`. Keys are read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; never put them in files.
+A model value may also be a tier name (`quality`, `draft`, `judge`); `quality` is `claude-opus-5-5` or `gpt-6.3-astra`. Each provider's key is read from the variable its `apiKeyEnv` names in `config/models.json` (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY` by default) and passed to that SDK client; never put keys in files. A touch that still fails after all attempts, including a failed draft kept when later attempts error, carries `quality_flag: "rules_violated"`.

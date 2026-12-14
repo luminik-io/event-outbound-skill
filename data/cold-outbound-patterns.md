@@ -47,7 +47,7 @@ Strong first lines are about the reader. They quote or restate a real signal (a 
 *   **Their event:** Tying a session or panel to their own problem (e.g., "The SCA exceptions panel this afternoon covers the three-queue problem from your post.").
 *   **Perspective Shift:** Presenting a familiar situation from a new angle to highlight a hidden cost (e.g., what a weekend shift costs compared to faster changeovers).
 
-In strict mode, any quoted or observed trigger needs a supplied `observedSignals` entry. Never invent the trigger.
+In strict mode, any quoted or observed trigger needs a supplied `observedSignals` entry of the same kind (a webinar claim needs a webinar signal, a hiring claim needs a job listing) that shares its specifics. Never invent the trigger.
 
 ## Objection Handlers / Framing
 

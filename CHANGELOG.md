@@ -11,9 +11,11 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - Opener and sign-off: `{{first_name}},` on its own line for email, and `- Name` as the last line (`openerFormat`, `openerOwnLine`, `missingSignoff`, `signoffFormat`, `bannedClosing`).
 - Ask rules: at most one question, on the last line, short and soft; meeting grabs rejected (`tooManyQuestions`, `askNotLast`, `askTooLong`, `meetingGrab`, `ctaType`).
 - Anonymous peer proof: named customers are rejected (`namedCustomerProof`). Strict mode now also checks quoted triggers against `observedSignals` (`unsourcedTriggerClaim`) and meetup lines against `senderAttending` (`unsourcedEventPresence`).
-- `src/llm`: Claude and OpenAI adapters behind the existing `TouchGenerator` type, plus an optional small-model `TouchJudge`. Defaults live in `config/models.json` (drafting `claude-sonnet-5-5` / `gpt-6.2-sol`, judging `claude-haiku-5-5` / `gpt-6-luna`, quality tier `claude-opus-5-5` / `gpt-6.3-astra`) and are overridden with `EVENT_OUTBOUND_*` env vars. Keys come from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`.
+- `src/llm`: Claude and OpenAI adapters behind the existing `TouchGenerator` type, plus an optional small-model `TouchJudge`. Defaults live in `config/models.json` (drafting `claude-sonnet-5-5` / `gpt-6.2-sol`, judging `claude-haiku-5-5` / `gpt-6-luna`, quality tier `claude-opus-5-5` / `gpt-6.3-astra`) and are overridden with `EVENT_OUTBOUND_*` env vars. Keys come from the variable each provider's `apiKeyEnv` names (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` by default).
 - Four fixture-driven dry-run sequences in `tests/fixtures/sample-sequences.ts`, run end to end through `generateSequence()` in CI without an API key.
 - `scripts/run-example.ts --rerun [--judge]` regenerates an example with the configured model.
+- Strict mode treats hiring and job-listing claims ("your team posted two analyst roles") as triggers, and each trigger sentence must match a supplied `observedSignals` entry of the same kind with shared content words. Unsupported sentences are listed in `checks.ungroundedSignalClaims`.
+- `check:showcase` re-runs `validate-artifact.mjs` on the positive showcase case, so a rule change that breaks a checked-in fixture fails CI.
 
 ### Changed
 - The ask is optional. Pure-value touches with `cta_type: "none"` pass.
@@ -24,6 +26,14 @@ Earned, contextual outreach that reads like a helpful member of the reader's own
 - `generateSequence()` validates through `scripts/validate-touch.mjs`, the same CLI the installed skill uses, instead of a duplicated TypeScript copy.
 - The first email in a mixed sequence is briefed as a first touch even after a LinkedIn note.
 - The bundled adapters send effort and structured output and never send `temperature`. Claude Sonnet and Opus requests enable server-side refusal fallback.
+- Sign-offs accept any first name: Unicode letters, apostrophes, initials and hyphens (`- José`, `- O'Neil`, `- AJ`).
+- The one question must end the last content line; copy after it fails `askNotLast`.
+- `namedCustomerProof` also catches a single named customer followed by a result, and skips pronouns, metric nouns and lone plurals.
+- `unsourcedEventPresence` also covers present-tense attendance ("I'm at the expo all week") and coffee or hello asks.
+- `quality_flag: "rules_violated"` is set after the retry loop, so a failed draft kept from an early attempt is flagged even when later attempts throw.
+- The adapters read the key from the variable named by the provider's `apiKeyEnv` and pass it to the SDK client, so a replacement models file can use another variable.
+- `run-example.ts` names the provider and config field when no key is set, without logging the key variable.
+- The Money20/20 Europe and Black Hat USA examples and the Claude showcase positive case are rewritten in the earned style and pass the current validators. The two worked examples now ship `sequencer-output.json`, illustrative anonymous proof points and assets, a pinned `today`, and `senderAttending`.
 
 ### Removed
 - The required illumination question, the required lean-back CTA, the ban on a sign-off inside the body, all-lowercase subjects, the ban on digits in subjects, and the median sentence-length rule.

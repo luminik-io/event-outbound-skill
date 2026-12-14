@@ -77,7 +77,7 @@ Every rule below is mechanically testable. Each one is tagged with where it came
 | H24 | Ask | Optional. At most one question, on the last line before the sign-off. No stacked questions | Gold example; `ask_rules` | In rules ✅ (`tooManyQuestions`, `askNotLast`, `askTooLong`) |
 | H25 | Phone readability | At most ~32 words and 2 sentences per line, at most ~30 words per sentence, at least 3 lines once a body passes 45 words | `readability_rules` | In rules ✅ (`wallOfText`, `longSentence`, `tooFewLines`) |
 | H26 | Anonymous peer proof | Never name a customer ("Revolut and Monzo cut...", "teams like Acme"). Use "a fintech team at Money20/20 last year" | `peer_proof_rules` | In rules ✅ (`namedCustomerProof`) |
-| H27 | No invented facts (strict mode) | Quoted triggers need `observedSignals`; peer results need `proofPoints`; attached or linked assets need `availableAssets`; "we'll both be at X" needs `senderAttending: true` | `strict_context_rules`, `observed_signal_regexes`, `event_presence_regex` | In rules ✅ (`unsourcedTriggerClaim`, `unsourcedProofClaim`, `unsourcedAssetPromise`, `unsourcedEventPresence`) |
+| H27 | No invented facts (strict mode) | Quoted triggers and hiring claims need a matching `observedSignals` entry (same kind of source, shared specifics); peer results need `proofPoints`; attached or linked assets need `availableAssets`; "we'll both be at X", "I'm at X all week" and coffee or hello asks need `senderAttending: true` | `strict_context_rules`, `observed_signal_regexes`, `event_presence_regex` | In rules ✅ (`unsourcedTriggerClaim`, `unsourcedProofClaim`, `unsourcedAssetPromise`, `unsourcedEventPresence`) |
 
 ---
 

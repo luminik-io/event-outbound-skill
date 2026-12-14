@@ -80,9 +80,9 @@ Every cold-email generator claims "proven frameworks." This one validates every 
 | **Shape** | The gold example: "{{first_name}}," on its own line, their situation, something useful (anonymous peer result, list, heads-up, real asset), a soft ask or none, "- Name" |
 | **Pronoun ratio** | "we/our" may not outnumber "you/your" |
 | **No em-dashes, exclamation marks, or emoji** | Hard-rejected |
-| **Ask** | Optional. At most one question, on the last line, short and soft ("Worth a look?"). Pure-value notes with no ask pass. Meeting grabs (time slots, "15 minutes", calls, booking links) are rejected |
-| **Sign-off** | Emails end "- Name". "Best regards", title blocks and company lines are rejected |
-| **Event ask posture** | A "we'll both be at" meetup line needs `senderAttending: true`. When presence is unknown, meetup and coffee lines are blocked |
+| **Ask** | Optional. At most one question, and it ends the last line, short and soft ("Worth a look?"). Pure-value notes with no ask pass. Meeting grabs (time slots, "15 minutes", calls, booking links) are rejected |
+| **Sign-off** | Emails end "- Name", with the sender's first name in any script ("- José", "- O'Neil", "- AJ") or `{{sender_first_name}}`. "Best regards", title blocks and company lines are rejected |
+| **Event ask posture** | A meetup or presence line ("We'll both be at ...", "I'm at the expo all week", "Worth a coffee there?", "Worth a hello after it?") needs `senderAttending: true`. When presence is unknown, those lines are blocked |
 | **CTA types** | `make_offer`, `ask_for_interest`, or `none` (CTA-type reply-rate deltas from the Gong / 30MPC / Outbound Squad 85M-email report favour offers over meeting asks) |
 | **Cadence structure** | User-configurable touch count, 4-day minimum gap by default, date-aware planning so steps do not land in the past |
 | **Angle diversity** | Every touch carries `pain_angle` metadata; the sequence validator rejects repeated pain, repeated angle labels, repeated pain-anchor phrases, and high-overlap pain vocabulary across email and LinkedIn |
@@ -90,8 +90,8 @@ Every cold-email generator claims "proven frameworks." This one validates every 
 | **Cliche blocklist** | Ten categories, 195 phrases. See [*Validation rules*](#validation-rules) below |
 | **No sequence mechanics** | Follow-ups cannot open by announcing the outreach thread; each step has to stand on its own buyer-relevant angle |
 | **Specificity** | Every touch must reference a concrete persona priority, pain, or event signal, with no population-shape generalizations, forced event phrasing, or location-pasted CTAs |
-| **Peer proof** | Peers are described, never named ("a fintech team at Money20/20 last year"). Named-customer proof is rejected |
-| **Strict truth** | In `strictTruth` mode, asset promises require `availableAssets`, peer results require `proofPoints`, quoted triggers require `observedSignals`, meetup lines require `senderAttending`, and Apollo-ready `{{first_name}}` / `{{company}}` fields are required |
+| **Peer proof** | Peers are described, never named ("a fintech team at Money20/20 last year"). Named-customer proof is rejected, including a single name followed by a result ("Acme cut changeovers to 35 minutes") |
+| **Strict truth** | In `strictTruth` mode, asset promises require `availableAssets`, peer results require `proofPoints`, meetup lines require `senderAttending`, and Apollo-ready `{{first_name}}` / `{{company}}` fields are required. Quoted triggers and hiring or job-listing claims need an `observedSignals` entry that supports them: the same kind of source (a webinar claim needs a webinar signal) and shared content words, so unrelated research does not clear an invented claim |
 
 ## What it does
 
@@ -150,10 +150,10 @@ That split is worth checking in your own queue before the next hiring round.
 | Example | ICP | Personas | Lead time | Status |
 |---|---|---|---|---|
 | [`tests/fixtures/sample-sequences.ts`](tests/fixtures/sample-sequences.ts) | Packaging, payments, insurance IT, health IT | Four sequences in the gold-example style | 3-4 weeks | Dry-run fixtures, every touch passes the current validator |
-| [`examples/black-hat-usa-2026/`](examples/black-hat-usa-2026/) | Cybersecurity (mid-market SaaS buyer) | Director of Security Engineering + VP Security | 4 weeks | Pre-rendered with the v0.3 rules; re-run for the current style |
-| [`examples/money2020-europe-2026/`](examples/money2020-europe-2026/) | Fintech (payments + neobank buyer) | VP Risk and Fraud + Head of Compliance / KYC Operations | 4 weeks | Pre-rendered with the v0.3 rules; re-run for the current style |
+| [`examples/black-hat-usa-2026/`](examples/black-hat-usa-2026/) | Cybersecurity (mid-market SaaS buyer) | Director of Security Engineering + VP Security | 4 weeks | Current style, sender not attending (no meetup lines). Hand-written touches run through `generateSequence()` and the validator; `sequencer-output.json` + `final_sequence.md` |
+| [`examples/money2020-europe-2026/`](examples/money2020-europe-2026/) | Fintech (payments + neobank buyer) | VP Risk and Fraud + Head of Compliance / KYC Operations | 4 weeks | Current style, sender attending (one meetup line per persona). Hand-written touches run through `generateSequence()` and the validator; `sequencer-output.json` + `final_sequence.md` |
 | [`examples/singapore-fintech-festival-2026/`](examples/singapore-fintech-festival-2026/) | Fintech IDV | (input fixtures) | (n/a) | Regenerate inside Claude with no API key |
-| [`examples/claude-showcase/`](examples/claude-showcase/) | Real Claude runs | Positive + guardrail cases | Mixed | Checked-in v0.3 outputs with deterministic sequence-level showcase checks |
+| [`examples/claude-showcase/`](examples/claude-showcase/) | Claude runs | Positive + guardrail cases | Mixed | Positive case revised by hand to the current style; `check:showcase` re-validates it with the current rules |
 
 ## Quickstart
 
@@ -214,15 +214,15 @@ CODEX_SMOKE_AUTH_FILE="$HOME/.codex/auth.json" npm run check:codex-install -- --
 npm test -- --run
 ```
 
-199 tests across 10 files (earned-style validator rules, cliche-validator unit tests, strict context checks, date-aware timeline computations, installed-skill timeline CLI, sequence-level pain-angle validation, model config and provider adapters with mocked clients, fixture-driven dry-run sequences, source-grounded craft evals, persona analyser, event scraper, end-to-end evals). No API key needed.
+214 tests across 11 files (earned-style validator rules, cliche-validator unit tests, strict context checks, date-aware timeline computations, installed-skill timeline CLI, sequence-level pain-angle validation, model config and provider adapters with mocked clients and API-key wiring, fixture-driven dry-run sequences, source-grounded craft evals, persona analyser, event scraper, end-to-end evals). No API key needed.
 
-The repo also includes real Claude-generated showcase outputs:
+The repo also includes Claude showcase outputs:
 
 ```bash
 npm run check:showcase
 ```
 
-This deterministic check reads [`examples/claude-showcase/`](examples/claude-showcase/), verifies cadence dates, validator-clean touches, strict no-invention output, and guardrail behavior for thin input, impossible cadence, and wrong-persona prompts. It does not call Claude, so it is safe for CI.
+This deterministic check reads [`examples/claude-showcase/`](examples/claude-showcase/), re-runs `validate-artifact.mjs` on the positive case (which re-validates every touch with the current rules), and verifies cadence dates, strict no-invention output, and guardrail behavior for thin input, impossible cadence, and wrong-persona prompts. It does not call Claude, so it is safe for CI.
 
 To validate pain-angle diversity for a full generated sequence:
 
@@ -279,7 +279,7 @@ const out = await generateSequence(event, icp, params, createTouchGenerator(), {
 });
 ```
 
-Every draft goes through the same `scripts/validate-touch.mjs` the installed skill uses, and failed drafts retry with the failing rules in the prompt. Models are configured in [`config/models.json`](config/models.json) and overridden with env. Keys are read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
+Every draft goes through the same `scripts/validate-touch.mjs` the installed skill uses, and failed drafts retry with the failing rules in the prompt. Models are configured in [`config/models.json`](config/models.json) and overridden with env. Each provider's key is read from the variable its `apiKeyEnv` names (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY` by default) and passed to that SDK client. Keep keys in the environment, never in files.
 
 | Setting | Env | Claude default | OpenAI default |
 |---|---|---|---|
@@ -289,10 +289,11 @@ Every draft goes through the same `scripts/validate-touch.mjs` the installed ski
 | Quality tier (`quality`) | either model env | `claude-opus-5-5` | `gpt-6.3-astra` |
 | Effort | `EVENT_OUTBOUND_DRAFT_EFFORT`, `EVENT_OUTBOUND_JUDGE_EFFORT` | `medium`, `low` | `medium`, `low` |
 | Models file | `EVENT_OUTBOUND_MODELS_CONFIG` | `config/models.json` | `config/models.json` |
+| Server-side fallback | `EVENT_OUTBOUND_SERVER_SIDE_FALLBACK=0` turns it off | on for Sonnet and Opus | (none) |
 
 Claude Sonnet and Opus requests turn on server-side refusal fallback (`fallbacks: "default"`); set `EVENT_OUTBOUND_SERVER_SIDE_FALLBACK=0` to turn it off. Sampling parameters such as `temperature` are not sent, since current Claude and OpenAI reasoning models reject them.
 
-`npx tsx scripts/run-example.ts <example-dir> --rerun [--judge]` regenerates an example with the configured model.
+`npx tsx scripts/run-example.ts <example-dir> --rerun [--judge]` regenerates an example with the configured model. Without `--rerun` it re-renders `final_sequence.md` from the checked-in `sequencer-output.json` and needs no key. A touch that still fails after every retry, including one kept from an early attempt when later attempts error, carries `quality_flag: "rules_violated"`.
 
 ## Parameters
 
