@@ -214,7 +214,7 @@ CODEX_SMOKE_AUTH_FILE="$HOME/.codex/auth.json" npm run check:codex-install -- --
 npm test -- --run
 ```
 
-218 tests across 11 files (earned-style validator rules, cliche-validator unit tests, strict context checks, date-aware timeline computations, installed-skill timeline CLI, sequence-level pain-angle validation, model config and provider adapters with mocked clients and API-key wiring, fixture-driven dry-run sequences, source-grounded craft evals, persona analyser, event scraper, end-to-end evals). No API key needed.
+219 tests across 11 files (earned-style validator rules, cliche-validator unit tests, strict context checks, date-aware timeline computations, installed-skill timeline CLI, sequence-level pain-angle validation, model config and provider adapters with mocked clients and API-key wiring, fixture-driven dry-run sequences, source-grounded craft evals, persona analyser, event scraper, end-to-end evals). No API key needed.
 
 The repo also includes Claude showcase outputs:
 

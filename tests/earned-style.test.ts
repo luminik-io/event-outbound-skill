@@ -483,4 +483,25 @@ describe('review follow-ups', () => {
       );
     }
   });
+
+  it("reads a peer's hiring as proof, and the buyer's hiring as a trigger", () => {
+    const line = (text: string, extra: Record<string, unknown> = {}) =>
+      runTouch({
+        ...SHORT,
+        strictTruth: true,
+        ...extra,
+        body: SHORT.body.replace(
+          'Worth a look before you staff the extra shift?',
+          `${text}\n\nWorth a look before you staff the extra shift?`,
+        ),
+      });
+    const peer = 'A snack maker in Ohio is hiring operators after moving to a second shift.';
+    expect(rules(line(peer, { proofPoints: [peer] }))).not.toContain('unsourcedTriggerClaim');
+    for (const buyer of [
+      'Your plant team is hiring operators for a second shift.',
+      'The {{company}} ops team posted three operator roles this month.',
+    ]) {
+      expect(rules(line(buyer)), buyer).toContain('unsourcedTriggerClaim');
+    }
+  });
 });
